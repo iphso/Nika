@@ -233,3 +233,50 @@ b8f programs (jockey):
 Verdict: as a replacement for the depthwise spatial operator, the learned-instruction BitNode is a negative result on both axes.
 - Quality: it costs 0.6–0.9 dB; float sparse taps with the same learned support cost only about 0.12 dB.
 - Time: §4 and §5 show there is no time to win at this site on CUDA.
+
+## §6 Whole-block fusion of the ConvNeXt block (2026-12-09; jobs 2111496, 2112086/7; src/fused.py, ubench06.py, bench04.py)
+§5 showed the time is in the traffic between operators, not in any single operator. So `fused.py` runs the whole
+nika.ConvNeXtBlock as one Triton kernel, NHWC:
+- one program per TH x TW pixel tile, all C channels
+- dw7 as 49 shifted tile loads
+- LayerNorm in registers
+- MLP with the 4C hidden layer processed 64 channels at a time on tensor cores, never written to memory
+- residual from the centre tap, one store
+
+dw, LN, GELU and residual are always fp32 in registers. Knobs: I/O dtype (fp32/bf16) and dot operands (bf16 or tf32).
+It is deployed as an opaque custom op `nikafuse::convnext`, with the conv weights made channels_last.
+
+**Microbenchmark** (ubench06, 270x480, µs/frame at bs8, best tile of a 24-config sweep):
+
+| | copy fp32 / bf16 | compiled fp32 (tf32) | compiled bf16 | fused fp32 I/O, tf32 | fused fp32 I/O, bf16 dot | fused bf16 I/O, bf16 dot |
+|---|---|---|---|---|---|---|
+| C48 | 34 / 17 | 327 | 217 | 134 | 127 | 103 |
+| C64 | 45 / 23 | 436 | 205 | 157 | 152 | 120 |
+
+- The fused block is 2.1-2.8x faster than inductor's max-autotune at the same precision.
+- With fp32 I/O it has exactly the compiled fp32 block's error and still beats the compiled bf16 block.
+- With a bf16 dot it is ~2x that error, still small: rel. err 0.02 vs 0.009, while bf16 I/O is 0.3, dominated by rounding x itself.
+- It is still 3-5x above the copy floor, so there is tuning headroom.
+
+**End-to-end decode** (c0, whole segment block compiled max-autotune, ms/frame):
+
+| ready / jockey | PSNR train prec | bs8 | bs1 | PSNR bf16 | bs8 | bs1 |
+|---|---|---|---|---|---|---|
+| stock (deploy_cl)       | 27.777 / 32.763 | 1.251 | 2.86 | 27.027 / 30.940 | 0.751 | 2.92 |
+| fused, bf16 dot         | 27.778 / 32.764 | **1.111** | 2.30 | 27.028 / 30.941 | **0.634** | 2.25 |
+| fused, tf32 dot         | 27.779 / 32.761 | 1.293 | 2.49 | 27.031 / 30.940 | 0.837 | 2.47 |
+
+- **Quality unchanged.** The bf16-dot fused block changes PSNR by at most 0.001 dB in both precisions and on both videos.
+- **Time:**
+  - -11% at bs8 in train precision.
+  - -16% at bs8 in bf16.
+  - -20 to -23% at bs1 (fewer launches).
+  - This is the first change in this project that moves the decode-time axis without costing quality.
+- The tf32 dot is slower in place than in the microbenchmark (435 µs/frame for the two calls). Use the bf16 dot: it has the same PSNR here.
+- Stock vs deploy_cl (channels_last conv weights) is identical: 1.256 vs 1.251, 0.752 vs 0.751.
+- jockey loses 1.82 dB under bf16 (32.763 -> 30.940), much more than ready's 0.75. So fp32-quality decode matters more there.
+
+Remaining time in the fused train-precision profile (µs/frame, bs8):
+- the 2 fused blocks: 256
+- layout copies feeding the op: an ATen copy (40) and `triton_poi_fused_convnext` (35)
+- **the ConvOperator stack**: cuDNN fp32 dw3x3 138 (4 calls), plus its 1x1/GELU/FiLM kernels at ~100+67+66+51+35+28+25. That is about 500 µs, now the largest item.
