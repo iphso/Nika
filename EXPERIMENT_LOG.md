@@ -77,3 +77,47 @@ Read:
     much time unless it removes the 192/256-channel hidden tensor (fusion), not by being cheaper ALU work.
  3. Therefore the first BitNode target is the depthwise operator (BitSpatial), and the honest control is a
     well-written conventional depthwise kernel, not cuDNN (§2).
+
+## §2 Spatial-operator kernels on decoder shapes (2026-12-08; jobs 2100597 ub02b, 2100651 ub02c, 2100508 ub02 cancelled)
+bf16 [B, C, 270, 480] in and out, RTX PRO 6000, best BLOCK of 256/512/1024, us per frame:
+                                   C48 bs1  C48 bs8  C64 bs1  C64 bs8
+   copy (memory floor)                 8.7     16.4     10.2     22.9    (bs1 fits the 128 MB L2)
+   cuDNN dw7x7 (what inductor calls) 170.9    163.4    213.2    216.5
+   cuDNN dw3x3                        63.1       -        -        -
+   Triton dw7x7, generic             66.9     51.8     80.6     67.7    one channel / program, weights = scalar loads
+   Triton dw3x3, generic             24.1     19.2     25.3     24.5
+   BitSpatial generic N1             20.3     17.1     19.6     24.0
+   BitSpatial generic N2             20.4     17.3     23.6     23.8
+   BitSpatial generic N4             27.1     18.0     29.6     23.9
+   BitSpatial generic N8 (add/rand)  40/44    27/30    48/52    35/40   rand = all instructions incl. masks/bitwise
+   BitSpatial generic N16            78/91    61/74    97/110   81/98
+Generic kernel = one Triton kernel per (N, b) serving every program: taps / opcodes / masks / constants / scales are
+uniform scalar loads from a per-channel table, opcode dispatch is a uniform branch amortised over BLOCK pixels.
+Bit-exact vs the int32 executor and the training forward on the RTX PRO 6000 (test_codegen, job 2100596, 5 shapes).
+The fully specialised variant (every literal in the source, all channels in one program) is also bit-exact, but
+Triton/LLVM compile time explodes with straight-line size (the 48-ch dw7x7 control = 2352 literal loads did not
+finish compiling 3 block sizes in > 13 min; the "all channels per program" structure was also slower: tri_dw7_load
+93.8 us at bs1). Per-program specialisation buys nothing measurable over the uniform-table kernel here, so the
+generic kernel is the deployment path.
+Read:
+ 1. Leaving cuDNN is worth 3x by itself (dw7x7 163 -> 52 us): a systems win any operator gets. BitNodes must be
+    compared against the Triton conventional kernel, not cuDNN.
+ 2. Versus that kernel: BitSpatial N8 is 1.7-1.9x faster than dw7x7 and ~1.5x slower than dw3x3; N <= 4 sits at
+    the memory floor like dw3x3. The instruction mix costs <= 15% (rand vs add) - loads dominate, not ALU.
+ 3. So BitSpatial can only move the frontier if N8 programs reach dw7x7 quality (a 1.8x faster 7x7-reach operator)
+    or N4 programs beat dw3x3 at equal speed. §3 measures exactly that (dw3 is one of its arms).
+ 4. Per frame, the two dw7x7 sites in R0 cost ~0.38 ms (cuDNN, bs8); with Triton dw7x7 ~0.12; BitSpatial N8 ~0.065.
+
+## §3 plan (2026-12-08): isolated replacement of the 7x7 depthwise convs (src/explore03.py, job 2100643, 18 runs)
+Both dw7x7 sites (every segment decoder's ConvNeXt + the shared refiner's) replaced together. Ready + Jockey,
+seed 1, 80 epochs (epoch-matched; BitNode training is ~9x slower per epoch in this unfused PyTorch implementation:
+smoke 2100560 70 s/epoch vs ~8), logmse, refiner compile off in every arm. Arms:
+   c0 control | b8f BitSpatial N8 full menu | b8a N8 arithmetic only (no bitwise) | b8s N8 shift-add only |
+   b8t N8 tropical (max/min, id/neg leaves) | b4f N4 full | st8 float sparse taps N8 (same tap selection,
+   float weights, no quantisation) | q8 dw7x7 with 8-bit fake-quantised input | dw3 float dw3x3
+Pre-registered reading (PSNR, both videos):
+  QUALITY-NEUTRAL   b8f - c0 >= -0.10 dB on both videos  -> BitSpatial N8 is a 1.8x-faster dw7x7 replacement
+  BEATS-DW3         b4f - dw3 >= +0.05 on both (equal kernel cost)
+  BITWISE-HELPS     b8f - b8a >= +0.05 on both            (else the bitwise instructions add nothing)
+  OPS-HELP          b8f - st8 >= -0.05                    (integer instructions vs float weighted sparse taps)
+Smoke (2100560, 2 epochs): runs, exact equivalence on the trained model's real inputs (5 nodes, max diff 0.0).

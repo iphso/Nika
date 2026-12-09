@@ -246,3 +246,116 @@ def compile_dwconv(weight, bias, out_dtype=torch.bfloat16, specialize=True, shif
         return y
     run.source, run.weight = src, weight
     return run
+
+
+# ------------------------------------------------------------------------------------------------------------------
+# Generic (table-driven) BitSpatial kernel: one kernel per (N, ks, b) shape serves every program. A program instance
+# handles BLOCK pixels of ONE channel; the channel's taps / opcodes / masks / constants / scales are scalar loads from
+# a small table (uniform across the instance, so opcode dispatch is a uniform branch amortised over BLOCK pixels and
+# the per-pixel work is the selected instruction only). No per-program compilation.
+UN_CODES = ("id", "neg", "shr1", "shr2", "shr3", "shl1", "abs", "relu", "not", "xorc", "andc")
+BIN_CODES = ("add", "sub", "max", "min", "avg", "absdiff", "xor", "and", "or", "andn", "a", "b")
+
+
+def _generic_source(N, b):
+    lo, hi = -(2 ** (b - 1)), 2 ** (b - 1) - 1
+    L = ["import triton", "import triton.language as tl", "from triton.language.extra import libdevice", "",
+         "@triton.jit",
+         "def _un(x, op, m, k):",
+         "    r = x",
+         "    if op == 1:", "        r = 0 - x",
+         "    elif op == 2:", "        r = x >> 1",
+         "    elif op == 3:", "        r = x >> 2",
+         "    elif op == 4:", "        r = x >> 3",
+         "    elif op == 5:", "        r = x << 1",
+         "    elif op == 6:", "        r = tl.abs(x)",
+         "    elif op == 7:", "        r = tl.maximum(x, 0)",
+         "    elif op == 8:", "        r = ~x",
+         "    elif op == 9:", "        r = x ^ m",
+         "    elif op == 10:", "        r = x & m",
+         "    return r + k", "",
+         "@triton.jit",
+         "def _bin(a, c, op):",
+         "    r = a + c",
+         "    if op == 1:", "        r = a - c",
+         "    elif op == 2:", "        r = tl.maximum(a, c)",
+         "    elif op == 3:", "        r = tl.minimum(a, c)",
+         "    elif op == 4:", "        r = (a + c) >> 1",
+         "    elif op == 5:", "        r = tl.abs(a - c)",
+         "    elif op == 6:", "        r = a ^ c",
+         "    elif op == 7:", "        r = a & c",
+         "    elif op == 8:", "        r = a | c",
+         "    elif op == 9:", "        r = a & ~c",
+         "    elif op == 10:", "        r = a",
+         "    elif op == 11:", "        r = c",
+         "    return r", "",
+         "@triton.jit",
+         "def bitspatial_generic(X, Y, TI, TF, H, W, C, BLOCK: tl.constexpr, OUT_BF16: tl.constexpr):",
+         "    pid = tl.program_id(0)",
+         "    c = tl.program_id(1)",
+         "    bi = tl.program_id(2)",
+         "    offs = pid * BLOCK + tl.arange(0, BLOCK)",
+         "    HW = H * W",
+         "    inb = offs < HW",
+         "    yy = offs // W",
+         "    xx = offs - yy * W",
+         "    xb = X + (bi * C + c) * HW",
+         f"    ti = TI + c * {5 * N + N - 1}",
+         "    inv = tl.load(TF + c * 3)",
+         "    so = tl.load(TF + c * 3 + 1)",
+         "    bs = tl.load(TF + c * 3 + 2)"]
+    for n in range(N):
+        L += [f"    dy = tl.load(ti + {5 * n})", f"    dx = tl.load(ti + {5 * n + 1})",
+              f"    m = (inb & (yy + dy >= 0) & (yy + dy < H) & (xx + dx >= 0) & (xx + dx < W))",
+              f"    t = tl.load(xb + offs + dy * W + dx, mask=m, other=0.0).to(tl.float32)",
+              f"    q = libdevice.rint(tl.minimum(tl.maximum(t * inv, {float(lo)}), {float(hi)})).to(tl.int32)",
+              f"    v{n} = _un(q, tl.load(ti + {5 * n + 2}), tl.load(ti + {5 * n + 3}), tl.load(ti + {5 * n + 4}))"]
+    names, node, lvl = [f"v{n}" for n in range(N)], 0, 0
+    while len(names) > 1:
+        nxt = []
+        for i in range(len(names) // 2):
+            nm = f"w{lvl}_{i}"
+            L.append(f"    {nm} = _bin({names[2 * i]}, {names[2 * i + 1]}, tl.load(ti + {5 * N + node}))")
+            nxt.append(nm)
+            node += 1
+        names, lvl = nxt, lvl + 1
+    L += [f"    y = {names[0]}.to(tl.float32) * so + bs",
+          "    if OUT_BF16:", "        y = y.to(tl.bfloat16)",
+          "    tl.store(Y + (bi * C + c) * HW + offs, y, mask=inb)"]
+    return "\n".join(L) + "\n"
+
+
+def program_tables(prog, device):
+    N = prog["N"]
+    rows_i, rows_f = [], []
+    for c, spec in enumerate(prog["outputs"]):
+        r = []
+        for n, lf in enumerate(spec["leaves"]):
+            dy, dx = prog["taps"][c][n]
+            r += [dy, dx, UN_CODES.index(lf["op"]), int(lf["mask"] or 0), int(lf["c"])]
+        for lv in spec["levels"]:
+            r += [BIN_CODES.index(op) for op in lv]
+        rows_i.append(r)
+        rows_f.append([prog["inv_s"][c], prog["s_out"][c], prog["bias"][c]])
+    return (torch.tensor(rows_i, dtype=torch.int32, device=device).contiguous(),
+            torch.tensor(rows_f, dtype=torch.float32, device=device).contiguous())
+
+
+def compile_spatial_generic(prog, out_dtype=torch.bfloat16, block=512):
+    assert out_dtype in (torch.bfloat16, torch.float32)
+    N = prog["N"]
+    kern = _load(_generic_source(N, prog["b"]), "bitspatial_generic")
+    C = len(prog["outputs"])
+    tabs = {}
+
+    def run(x, out=None):
+        if x.device not in tabs:
+            tabs[x.device] = program_tables(prog, x.device)
+        ti, tf = tabs[x.device]
+        B, _, H, W = x.shape
+        y = out if out is not None else torch.empty((B, C, H, W), device=x.device, dtype=out_dtype)
+        kern[(triton_cdiv(H * W, block), C, B)](x, y, ti, tf, H, W, C, BLOCK=block,
+                                                OUT_BF16=out_dtype == torch.bfloat16)
+        return y
+    run.source = _generic_source(N, prog["b"])
+    return run

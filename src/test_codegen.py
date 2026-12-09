@@ -11,7 +11,7 @@ import torch
 
 from bitnodes.nodes import BitSpatial
 from bitnodes.exec import execute
-from bitnodes.codegen import compile_spatial
+from bitnodes.codegen import compile_spatial, compile_spatial_generic
 from test_bitnodes import scramble
 
 
@@ -38,6 +38,10 @@ def main():
         y_c = f2(x.contiguous())
         d2 = (y_c - y_ref).abs().max().item()
         tol = 2 * torch.finfo(torch.float32).eps * max(1.0, y_ref.abs().max().item())
+        # (2b) generic table-driven kernel
+        fg = compile_spatial_generic(p1, out_dtype=torch.float32)
+        okg = torch.equal(fg(x.contiguous()), r_ref.float())
+        dg = (compile_spatial_generic(prog, out_dtype=torch.float32)(x.contiguous()) - y_ref).abs().max().item()
         # (3) training forward
         with torch.no_grad():
             r_tr = {}
@@ -46,8 +50,8 @@ def main():
             h.remove()
         ok3 = torch.equal(r_tr["r"].to(torch.int32), r_ref)
         print(f"C{C} ks{ks} N{N} b{b} {H}x{W}: compiled-int exact={ok1} compiled-y maxdiff={d2:.2e} (tol {tol:.1e}) "
-              f"train==exec {ok3}; {f2.n_instr} program instructions")
-        assert ok1 and ok3 and d2 <= tol
+              f"train==exec {ok3}; generic-int exact={okg} generic-y maxdiff={dg:.2e}; {f2.n_instr} program instructions")
+        assert ok1 and ok3 and okg and d2 <= tol and dg <= tol
     print("ALL OK")
 
 

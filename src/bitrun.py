@@ -101,9 +101,9 @@ def apply_bits(model, bit, device):
         ref = getattr(up, "ref", None)
         cands = {"dec_dw": (dec.convnext, "dw_conv", 48, False), "dec_act": (dec.convnext, "act", 192, True)}
         if ref is not None:
-            rc = ref.blocks[0]
-            cands["ref_dw"] = (rc, "dw_conv", rc.dw_conv.in_channels, False)
-            cands["ref_act"] = (rc, "act", 4 * rc.dw_conv.in_channels, True)
+            rc, wd = ref.blocks[0], ref.inp.out_channels
+            cands["ref_dw"] = (rc, "dw_conv", wd, False)
+            cands["ref_act"] = (rc, "act", 4 * wd, True)
         if "op_dw" in bit:
             for ops in (b.forward_operators, b.backward_operators):
                 for op in ops:
