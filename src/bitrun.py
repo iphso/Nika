@@ -75,6 +75,8 @@ def make(spec, C, old, channels_last=False):
     kw = {k: v for k, v in spec.items() if k != "type"}
     if t == "bitspatial":
         bm, um = MENUS[kw.pop("menu", "full")]
+        if "add" not in bm:
+            kw.setdefault("init_bin", bm[0])
         return nodes.BitSpatial(C, ks=kw.pop("ks", 7), N=kw.pop("N", 8), b=kw.pop("b", 8), bin_menu=bm, un_menu=um,
                                 **kw)
     if t == "bitact":

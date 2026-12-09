@@ -121,3 +121,39 @@ Pre-registered reading (PSNR, both videos):
   BITWISE-HELPS     b8f - b8a >= +0.05 on both            (else the bitwise instructions add nothing)
   OPS-HELP          b8f - st8 >= -0.05                    (integer instructions vs float weighted sparse taps)
 Smoke (2100560, 2 epochs): runs, exact equivalence on the trained model's real inputs (5 nodes, max diff 0.0).
+
+## §3 RESULT, interim (2026-12-09; 7 of 9 arms; b8f/b8t re-running as job 2102960)
+b8f crashed on both videos at epoch ~17: OOM in the xorc/andc mask gradient, which materialised a
+[B,O,N,H,W,b] bit tensor at decoder resolution (fixed: bitwise reduction, same numbers to fp32 rounding).
+b8t crashed at construction: the tropical menu has no `add` for the default init (fixed: init from bm[0]).
+Crashed runs kept as <arm>_crash1.
+
+PSNR (dB), 80 epochs, delta to c0:
+| arm | ready | Δ | jockey | Δ |
+|---|---|---|---|---|
+| c0  dw7 float           | 27.785 |  0     | 32.758 |  0     |
+| dw3 float               | 27.765 | -0.019 | 32.442 | -0.316 |
+| q8  dw7, 8-bit input    | 27.567 | -0.217 | 32.398 | -0.359 |
+| st8 float sparse taps   | 27.675 | -0.110 | 32.620 | -0.137 |
+| b8a BitSpatial arith    | 27.155 | -0.629 | 31.961 | -0.797 |
+| b8s BitSpatial shiftadd | 27.188 | -0.596 | 32.105 | -0.652 |
+| b4f BitSpatial N4 full  | 27.100 | -0.685 | 31.972 | -0.786 |
+
+Bars:
+- BEATS-DW3 FAILS: b4f - dw3 = -0.666 / -0.470.
+- QUALITY-NEUTRAL: pending b8f, but it would need about +0.55 / +0.70 over b8a.
+- BITWISE-HELPS and OPS-HELP: pending b8f.
+  - Proxy: b4f (full menu, N4) is no better than b8a (arith, N8).
+  - Proxy: st8 - b8a = +0.52 / +0.66. Float-weighted sparse taps beat every integer program by about 0.5 dB.
+
+What the programs learned (export of the jockey/ready runs):
+- Leaves stay at init: `id` covers about 90–95% of slots, then `neg`/`not` 2–5% and shr/shl 1–2%. Constants are nonzero in fewer than 1% of slots.
+- Binary ops: `add` covers 75–100%; `a`/`b` pass-through (which shrinks the effective tap count) 10–25%. Bitwise ops (xor/and/andn/or) appear in about 2% of N4-full slots and 0% elsewhere.
+- Taps: all 49 offsets used, centre most often. The trained operator is essentially "sum of ≤8 learned taps with ±1 (rarely ±1/8) weights", a learned-support box filter.
+- Convergence: the gap to c0 is already about 0.4 dB at epoch 16 and widens to 0.65–0.8 by epoch 80, so it is not slower convergence.
+- Reading: the instruction search barely moves off its init, and what it settles on is too weak a weighting scheme. The tap search, shared with st8, works.
+
+Systems reading so far (§2 + st8):
+- On this GPU the decoder dw convs are memory/latency bound. Kernel cost is set by the number of taps read (N8 ≈ 27 µs vs dw7 52 µs vs dw3 19 µs per 48-ch frame); the instruction mix is ≤15%.
+- So integer / multiplication-free arithmetic buys nothing in time here, and the hardware lottery does not favour it. Learned sparse connectivity (st8) is the part that both trains well and would be fast.
+- bench04 now compiles st8 too (generic sparse-tap table kernel) to test exactly that.

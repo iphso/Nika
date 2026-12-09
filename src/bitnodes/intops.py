@@ -135,27 +135,27 @@ MASKED = {
 MASKED_C = {"xorc": "({x} ^ {m})", "andc": "({x} & {m})"}
 
 
-def masked_grads(name, x, m, b):
-    """-> (dx, dm_bits [..., b]) for the mask instruction (BRS / ste / fd on x; multilinear on the mask bits)."""
+def masked_grads(name, x, m, b, gs):
+    """-> (dx, dm [O, N, b]) for the mask instruction (BRS / ste / fd on x; multilinear on the mask bits).
+
+    gs [B, O, N, H, W] is the upstream gradient restricted to the slots that selected this instruction.
+    dm is reduced bit by bit so the [B, O, N, H, W, b] bit tensor is never materialised.
+    """
     mode = SURROGATE["mode"]
-    xb = bits(x, b)
+    vi = _i(x)
     w = bit_weights(b, x.device)
-    if name == "xorc":
-        dm = w * (1 - 2 * xb)
-        if mode == "ste":
-            dx = torch.ones_like(x)
-        elif mode == "fd":
-            h = float(2 ** (SURROGATE["B"] // 2))
-            dx = (MASKED[name](x + h, m) - MASKED[name](x - h, m)) / (2 * h)
-        else:
-            dx = 1 - 2 * rho(m)
+    dm = []
+    for j in range(b):
+        bj = ((vi >> j) & 1).to(torch.float32)
+        t = gs * (1 - 2 * bj) if name == "xorc" else gs * bj
+        dm.append(t.sum((0, 3, 4)) * w[j])
+        del bj, t
+    dm = torch.stack(dm, -1)
+    if mode == "ste":
+        dx = torch.ones_like(x)
+    elif mode == "fd":
+        h = float(2 ** (SURROGATE["B"] // 2))
+        dx = (MASKED[name](x + h, m) - MASKED[name](x - h, m)) / (2 * h)
     else:
-        dm = w * xb
-        if mode == "ste":
-            dx = torch.ones_like(x)
-        elif mode == "fd":
-            h = float(2 ** (SURROGATE["B"] // 2))
-            dx = (MASKED[name](x + h, m) - MASKED[name](x - h, m)) / (2 * h)
-        else:
-            dx = rho(m)
+        dx = 1 - 2 * rho(m) if name == "xorc" else rho(m)
     return dx, dm

@@ -5,9 +5,10 @@
 For each run (a bitrun.py output: bitnodes.json + bitmodel.pt):
   quality  fit.evaluate() summary (PSNR etc., same code as training) for
              train    the training-path module (hard-forward BitNodes), fp32 decoder / bf16 refiner as trained
-             deploy   every BitSpatial swapped for its compiled Triton kernel, whole block under bf16 autocast and
-                      torch.compile(mode="max-autotune"); for runs without BitNodes: stock cuDNN depthwise
-             deploy_tdw  (runs without BitNodes) the 7x7 depthwise convs as the specialised Triton kernel
+             deploy   every BitSpatial swapped for its compiled (generic table-driven) Triton kernel, whole block under bf16 autocast and
+                      torch.compile(mode="max-autotune"); SparseTap -> its compiled table kernel; otherwise stock
+                      cuDNN depthwise
+             deploy_tdw  (runs with remaining depthwise convs) those convs as the generic Triton dw kernel
   time     ms/frame at bs1 and bs8 (one segment block, median of CUDA-event timings) for every deploy variant.
 """
 import argparse
@@ -20,7 +21,7 @@ import common
 import fit
 import bitrun
 from bitnodes import nodes
-from bitnodes.deploy import swap_compiled, swap_triton_dw
+from bitnodes.deploy import swap_compiled, swap_triton_dw, is_dw, swap_sparse_tap, is_sparse_tap
 from prof01 import fp32_complex
 from common import cuda_time
 
@@ -95,12 +96,17 @@ def main():
         m, bit = load_run(rd, dev)
         has_bits = any(isinstance(x, nodes.BitNodeBase) for x in m.modules())
         res["train"] = fit.evaluate(fit.make_decoder(m), vz, mean, std, names, px=px)[0]["summary"]
-        variants = ["deploy"] + ([] if has_bits else ["deploy_tdw"])
+        has_dw = any(is_dw(x) for x in m.modules())
+        has_st = any(is_sparse_tap(x) for x in m.modules())
+        variants = ["deploy"] + (["deploy_tdw"] if has_dw else [])
         for var in variants:
             m, _ = load_run(rd, dev)
             if var == "deploy" and has_bits:
                 res["n_swapped"] = swap_compiled(m)
+            if var == "deploy" and has_st:
+                res["n_swapped_st"] = swap_sparse_tap(m)
             if var == "deploy_tdw":
+                res["n_swapped"] = swap_compiled(m) if has_bits else 0
                 res["n_swapped_tdw"] = swap_triton_dw(m)
             fwd, comp = deployed(m)
             res[var] = fit.evaluate(fit.make_decoder(Shim(m, fwd)), vz, mean, std, names, px=px)[0]["summary"]

@@ -52,7 +52,33 @@ def main():
         print(f"C{C} ks{ks} N{N} b{b} {H}x{W}: compiled-int exact={ok1} compiled-y maxdiff={d2:.2e} (tol {tol:.1e}) "
               f"train==exec {ok3}; generic-int exact={okg} generic-y maxdiff={dg:.2e}; {f2.n_instr} program instructions")
         assert ok1 and ok3 and okg and d2 <= tol and dg <= tol
+    deploy_controls()
     print("ALL OK")
+
+
+def deploy_controls():
+    """Generic dw kernel vs nn.Conv2d and compiled SparseTap vs the training module (fp32 out, fp32 accumulate)."""
+    import torch.nn as nn
+    import bitrun
+    from bitnodes.deploy import compile_dw_generic, compile_sparse_tap
+    dev = torch.device("cuda")
+    torch.manual_seed(3)
+    for C, H, W in ((48, 37, 61), (64, 270, 480)):
+        x = torch.randn(2, C, H, W, device=dev)
+        for ks in (3, 7):
+            conv = nn.Conv2d(C, C, ks, padding=ks // 2, groups=C).to(dev)
+            with torch.no_grad():
+                ref = torch.nn.functional.conv2d(x, conv.weight, conv.bias, padding=ks // 2, groups=C)
+            d = (compile_dw_generic(conv.weight, conv.bias, out_dtype=torch.float32)(x) - ref).abs().max().item()
+            print(f"dw_generic C{C} ks{ks} {H}x{W}: maxdiff {d:.2e}")
+            assert d < 1e-4
+        st = bitrun.SparseTap(C, ks=7, N=8).to(dev)
+        with torch.no_grad():
+            st.tlog.add_(torch.randn_like(st.tlog) * 3)
+            ref = st(x)
+        d = (compile_sparse_tap(st, out_dtype=torch.float32)(x) - ref).abs().max().item()
+        print(f"sparse_tap C{C} {H}x{W}: maxdiff vs training module {d:.2e}")
+        assert d < 1e-4
 
 
 if __name__ == "__main__":

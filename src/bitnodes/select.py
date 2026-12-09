@@ -121,10 +121,10 @@ class _SelectUnary(torch.autograd.Function):
             if not (soft or bool(sel.any())):
                 continue
             if name in MASKED:
-                gx, gm = masked_grads(name, x, mv, b)          # gm [B, O, N, H, W, b]
-                dx += w * gx * g
                 # the mask is learned through the selected slots only (its value is unused elsewhere)
-                dm += (gm * (g * _bc(sel).float()).unsqueeze(-1)).sum((0, 3, 4))
+                gx, gm = masked_grads(name, x, mv, b, g * _bc(sel).float())   # gm [O, N, b]
+                dx += w * gx * g
+                dm += gm
             else:
                 dx += w * UNARY[name][1](x) * g
         dl, _ = _softmax_jac(logits, raw)
