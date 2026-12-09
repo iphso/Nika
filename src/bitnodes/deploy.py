@@ -20,7 +20,7 @@ _REG = {}
 
 
 @torch.library.custom_op("bitnodes::run", mutates_args=())
-def _run(x: torch.Tensor, handle: int, out_dtype: int) -> torch.Tensor:
+def _run(x: torch.Tensor, handle: str, out_dtype: int) -> torch.Tensor:
     return _REG[handle](x.contiguous())
 
 
@@ -43,7 +43,7 @@ class CompiledNode(nn.Module):
         for dt in (torch.float32, torch.bfloat16):
             fn = make(dt)
             fn.C_out = C_out
-            h = len(_REG)
+            h = str(len(_REG))     # str, not int: dynamo specialises strings (an int handle can become a SymInt)
             _REG[h] = fn
             self.handles[dt] = h
         self.source = make(torch.float32).source
@@ -68,7 +68,9 @@ def swap_compiled(model, block=512, specialised=False):
 
     def make(node):
         prog = node.export()
-        return CompiledNode(lambda dt: comp(prog, out_dtype=dt, block=block), node.C)
+        dev = next(node.parameters()).device
+        kw = {} if specialised else {"device": dev}
+        return CompiledNode(lambda dt: comp(prog, out_dtype=dt, block=block, **kw), node.C)
     return _swap(model, lambda m: isinstance(m, BitSpatial), make)
 
 

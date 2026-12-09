@@ -47,15 +47,35 @@ def video(path, dev):
     return vz, mean, std, names, px
 
 
-def deployed(m):
-    """bf16-autocast compiled decoder over the whole model (per segment block)."""
+def deployed(m, prec="bf16"):
+    """compiled decoder over the whole model (per segment block). prec: bf16 = whole block under bf16 autocast;
+    train = no outer autocast (decoder fp32, refiner bf16 by its own autocast, as trained)."""
     fp32_complex(m)
-    comp = [torch.compile(b, mode="max-autotune") for b in m.models]
+    comp = [torch.compile(b, mode="max-autotune", dynamic=False) for b in m.models]
 
     def fwd(sid, t):
-        with torch.no_grad(), torch.autocast("cuda", dtype=torch.bfloat16):
+        with torch.no_grad(), torch.autocast("cuda", dtype=torch.bfloat16, enabled=prec == "bf16"):
             return comp[sid](t).float()
     return fwd, comp
+
+
+def profile_block(fn, dev, B=8, top=18):
+    t = torch.linspace(0.1, 0.9, B, device=dev)
+    for _ in range(3):
+        fn(t)
+    torch.cuda.synchronize()
+    from torch.profiler import profile, ProfilerActivity
+    with profile(activities=[ProfilerActivity.CUDA]) as pr:
+        for _ in range(5):
+            fn(t)
+        torch.cuda.synchronize()
+    rows = []
+    for e in pr.key_averages():
+        us = getattr(e, "device_time_total", None) or getattr(e, "cuda_time_total", 0)
+        if us > 0:
+            rows.append((us / 5 / B, e.count // 5, e.key[:90]))
+    rows.sort(reverse=True)
+    return [{"us_per_frame": round(r[0], 2), "calls": r[1], "kernel": r[2]} for r in rows[:top]]
 
 
 class Shim:
@@ -82,6 +102,9 @@ def main():
     ap.add_argument("runs", nargs="+")
     ap.add_argument("--video", default=None, help="frame dir (default: from the run's eval.json)")
     ap.add_argument("--json", default=None)
+    ap.add_argument("--prec", default="train,bf16")
+    ap.add_argument("--profile", action="store_true")
+    ap.add_argument("--no_tdw", action="store_true")
     a = ap.parse_args()
     dev = torch.device("cuda")
     torch.backends.cuda.matmul.allow_tf32 = True
@@ -98,22 +121,26 @@ def main():
         res["train"] = fit.evaluate(fit.make_decoder(m), vz, mean, std, names, px=px)[0]["summary"]
         has_dw = any(is_dw(x) for x in m.modules())
         has_st = any(is_sparse_tap(x) for x in m.modules())
-        variants = ["deploy"] + (["deploy_tdw"] if has_dw else [])
+        variants = ["deploy"] + (["deploy_tdw"] if has_dw and not a.no_tdw else [])
         for var in variants:
-            m, _ = load_run(rd, dev)
-            if var == "deploy" and has_bits:
-                res["n_swapped"] = swap_compiled(m)
-            if var == "deploy" and has_st:
-                res["n_swapped_st"] = swap_sparse_tap(m)
-            if var == "deploy_tdw":
+            for prec in a.prec.split(","):
+                key = f"{var}_{prec}"
+                m, _ = load_run(rd, dev)
                 res["n_swapped"] = swap_compiled(m) if has_bits else 0
-                res["n_swapped_tdw"] = swap_triton_dw(m)
-            fwd, comp = deployed(m)
-            res[var] = fit.evaluate(fit.make_decoder(Shim(m, fwd)), vz, mean, std, names, px=px)[0]["summary"]
-            res[var + "_time"] = time_block(lambda t: fwd(0, t), dev)
-            print(rd, var, json.dumps(res[var + "_time"]), "psnr", res[var].get("psnr"), flush=True)
-            del comp
-            torch._dynamo.reset()
+                res["n_swapped_st"] = swap_sparse_tap(m) if has_st else 0
+                if var == "deploy_tdw":
+                    res["n_swapped_tdw"] = swap_triton_dw(m)
+                fwd, comp = deployed(m, prec)
+                res[key] = fit.evaluate(fit.make_decoder(Shim(m, fwd)), vz, mean, std, names, px=px)[0]["summary"]
+                res[key + "_time"] = time_block(lambda t: fwd(0, t), dev)
+                if a.profile:
+                    res[key + "_prof"] = profile_block(lambda t: fwd(0, t), dev)
+                print(rd, key, json.dumps(res[key + "_time"]), "psnr", res[key].get("psnr"), flush=True)
+                if a.profile:
+                    for r in res[key + "_prof"]:
+                        print(f"    {r['us_per_frame']:8.2f} us/f  x{r['calls']:<3d} {r['kernel']}")
+                del comp
+                torch._dynamo.reset()
         allres[rd] = res
         print(json.dumps(res), flush=True)
     if a.json:

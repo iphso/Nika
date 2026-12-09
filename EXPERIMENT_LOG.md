@@ -157,3 +157,55 @@ Systems reading so far (§2 + st8):
 - On this GPU the decoder dw convs are memory/latency bound. Kernel cost is set by the number of taps read (N8 ≈ 27 µs vs dw7 52 µs vs dw3 19 µs per 48-ch frame); the instruction mix is ≤15%.
 - So integer / multiplication-free arithmetic buys nothing in time here, and the hardware lottery does not favour it. Learned sparse connectivity (st8) is the part that both trains well and would be fast.
 - bench04 now compiles st8 too (generic sparse-tap table kernel) to test exactly that.
+- b8t (tropical max/min, re-run 2102960): 26.660 / 31.235 → Δ -1.125 / -1.523. Worst arm.
+
+## §4 Deployed decode: quality and time (2026-12-09; jobs 2103066, 2103796; src/bench04.py; ready b8a / st8 / c0)
+Whole segment block compiled with torch.compile(max-autotune, dynamic=False). BitSpatial runs as the generic table
+kernel and SparseTap as its table kernel (both opaque custom ops, tables built eagerly so CUDA-graph capture is clean).
+Two precisions:
+- `train`: no outer autocast, so the decoder is fp32 and the refiner bf16 as trained.
+- `bf16`: the whole block under bf16 autocast.
+
+| arm | train-path PSNR | deploy_train PSNR | ms/f bs8 | deploy_bf16 PSNR | ms/f bs8 |
+|---|---|---|---|---|---|
+| c0  | 27.785 | (≈ train) | 1.251 | 27.027 | 0.749 |
+| st8 | 27.675 | 27.665    | 1.277 | 27.128 | 0.788 |
+| b8a | 27.155 | 27.131    | 1.286 | 26.545 | 0.802 |
+
+bs1 is about 2.6–3.0 ms/frame in every arm (launch/latency bound) and does not separate the arms.
+
+**Deploy == train.** The compiled BitNode programs reproduce the training forward. The small train-vs-deploy_train differences come from the float parts being compiled.
+
+**bf16 costs 0.55–0.76 dB in every arm, including c0.** This is a NIKA-wide precision issue, not a BitNode one, and is why the camera-ready decode is fp32. A mixed-precision decode that recovers it is a separate lever worth more than any dw replacement here.
+
+**Correction to §2.** The profile shows inductor runs the dw convs as cuDNN channels_last (NHWC) kernels: both dw7 calls cost 51 µs/frame bf16 together. §2 compared BitSpatial against the NCHW cuDNN kernel (163 µs), which the compiled model never uses. The "1.8x faster than a good dw7" reading of §2 is withdrawn.
+- The opaque custom op also forces NCHW copies on each side: the `triton_poi_fused_run_*` kernels, 22–35 µs/frame each.
+- Together these explain why b8a and st8 are slower end to end than c0.
+
+Where the 0.75 ms/frame (bf16, bs8) goes: 1x1 / MLP matmul templates with fused GELU, the operator dw3x3s (4 calls, 65 µs), LN, adds and GELUs. The two dw7 sites are about 7%.
+
+## §5 Headroom at the dw sites in the real layout (2026-12-09; job 2104218; src/ubench05.py; NHWC bf16 270x480)
+µs/frame:
+
+| | C48 bs1 | C48 bs8 | C64 bs1 | C64 bs8 |
+|---|---|---|---|---|
+| copy (floor)            |   9.3 |  16.3 |  10.6 |  23.0 |
+| cuDNN dw7 (channels_last) | 111.5 |  37.8 | 135.1 |  55.6 |
+| cuDNN dw3 (channels_last) |  31.4 |  32.0 |  37.9 |  47.6 |
+| Triton NHWC dw7 (naive)   | 243.8 | 209.3 | 618.9 | 571.8 |
+| Triton NHWC sparse taps N1 |  44.8 |  29.9 |  74.4 |  56.4 |
+| Triton NHWC sparse taps N4 |  78.5 |  58.4 | 161.3 | 142.1 |
+| Triton NHWC sparse taps N8 | 148.3 | 139.2 | 202.1 | 175.4 |
+
+My NHWC Triton kernels are naive: per-lane gathers, with no SMEM halo tile. They are not competitive even at N1, so they are no evidence against sparse taps.
+
+The ceiling is the copy row. At bs8, cuDNN dw7 is only 2.3x (C48) to 2.4x (C64) the cost of reading x and writing y once, and dw3 costs about the same as dw7. Any replacement operator, bit-level or not, must still read x and write y. So the most it can save is (37.8 - 16.3) + (55.6 - 23.0) ≈ 54 µs/frame, about 7% of the bf16 decode, and only with a kernel at the copy floor.
+- st8 costs 0.11–0.14 dB for that at best.
+- BitSpatial costs 0.6–0.8 dB.
+
+**Conclusion for the depthwise site on CUDA.** Replacing an isolated operator cannot move the quality / time Pareto frontier. The operator is already within about 2.4x of the memory floor, and the arithmetic, whether float, integer or bitwise, is not the cost. This is the hardware-lottery result, but in the opposite direction from the hypothesis: on this GPU the hardware already favours the dw conv's dense FMA arithmetic, and only memory traffic is left to save.
+
+Where time could actually be saved:
+- intermediate-tensor traffic between ops (the 4x-wide MLP hidden, LN, residual)
+- fusing whole blocks (dw7 + LN + MLP + residual in one kernel)
+- precision (the bf16 vs fp32 gap)

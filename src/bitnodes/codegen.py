@@ -341,12 +341,16 @@ def program_tables(prog, device):
             torch.tensor(rows_f, dtype=torch.float32, device=device).contiguous())
 
 
-def compile_spatial_generic(prog, out_dtype=torch.bfloat16, block=512):
+def compile_spatial_generic(prog, out_dtype=torch.bfloat16, block=512, device=None):
+    """device: build the tables now (required under CUDA-graph capture, where a lazy allocation would be left
+    alive in the graph pool)."""
     assert out_dtype in (torch.bfloat16, torch.float32)
     N = prog["N"]
     kern = _load(_generic_source(N, prog["b"]), "bitspatial_generic")
     C = len(prog["outputs"])
     tabs = {}
+    if device is not None:
+        tabs[torch.device(device)] = program_tables(prog, torch.device(device))
 
     def run(x, out=None):
         if x.device not in tabs:
