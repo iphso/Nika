@@ -209,3 +209,27 @@ Where time could actually be saved:
 - intermediate-tensor traffic between ops (the 4x-wide MLP hidden, LN, residual)
 - fusing whole blocks (dw7 + LN + MLP + residual in one kernel)
 - precision (the bf16 vs fp32 gap)
+
+## §3 RESULT, final (2026-12-09)
+- jockey/b8f finished at 31.837 dB: Δc0 -0.920, Δb8a -0.124, Δst8 -0.783.
+- ready/b8f timed out at epoch 72 of 80 (4 h limit). It slowed to about 4 min/epoch as more xorc/andc slots were selected, because the per-bit mask gradient loop is unfused. Scored at the matched epoch 72:
+
+| epoch 72 PSNR | c0 | st8 | b8s | b8a | b4f | b8f |
+|---|---|---|---|---|---|---|
+| ready  | 27.671 | 27.566 | 27.107 | 27.023 | 27.008 | 26.919 |
+| jockey | 32.607 | 32.394 | 31.902 | 31.909 | 31.773 | 31.670 |
+
+Pre-registered bars, all FAIL on both videos:
+- QUALITY-NEUTRAL: b8f - c0 = -0.75 / -0.94 at epoch 72; jockey final -0.92.
+- BEATS-DW3: b4f - dw3 = -0.67 / -0.47.
+- BITWISE-HELPS: b8f - b8a = -0.10 / -0.24 at epoch 72; jockey final -0.12. The bitwise instructions make it worse.
+- OPS-HELP: b8f - st8 = -0.65 / -0.72 at epoch 72; jockey final -0.78.
+
+b8f programs (jockey):
+- Leaves: id 89%, neg/not 9%, xorc 1.7%, andc 0.3%.
+- Binary ops: add 79%, a/b pass-through 17%, xor/and/or/andn 3%.
+- Bitwise instructions get selected but they hurt. The ordering is: shift-add ≥ arith ≥ full ≫ tropical.
+
+Verdict: as a replacement for the depthwise spatial operator, the learned-instruction BitNode is a negative result on both axes.
+- Quality: it costs 0.6–0.9 dB; float sparse taps with the same learned support cost only about 0.12 dB.
+- Time: §4 and §5 show there is no time to win at this site on CUDA.
