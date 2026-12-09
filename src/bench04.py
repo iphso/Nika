@@ -106,7 +106,7 @@ def main():
     ap.add_argument("--profile", action="store_true")
     ap.add_argument("--no_tdw", action="store_true")
     ap.add_argument("--variants", default=None, help="comma list overriding the default deploy variants; also "
-                    "deploy_cl (model channels_last), fused_bf16 / fused_tf32 (cl + fused ConvNeXt blocks, §6)")
+                    "deploy_cl (model channels_last), fused_bf16 / fused_tf32 (cl + fused ConvNeXt blocks, §6), fusedall_* (+ fused ConvOperators, §7)")
     a = ap.parse_args()
     dev = torch.device("cuda")
     torch.backends.cuda.matmul.allow_tf32 = True
@@ -134,10 +134,12 @@ def main():
                 res["n_swapped_st"] = swap_sparse_tap(m) if has_st else 0
                 if var == "deploy_tdw":
                     res["n_swapped_tdw"] = swap_triton_dw(m)
-                if var.startswith("fused_"):
-                    from fused import swap_fused_convnext
+                if var.startswith("fused"):
+                    from fused import swap_fused_convnext, swap_split_operators
                     res["n_swapped_fused"] = swap_fused_convnext(m, dot=var.split("_")[1])
-                if var == "deploy_cl" or var.startswith("fused_"):
+                    if var.startswith("fusedall_"):
+                        res["n_swapped_fusedop"] = swap_split_operators(m, dot=var.split("_")[1])
+                if var == "deploy_cl" or var.startswith("fused"):
                     for cm in m.modules():          # conv weights only (4-D Tucker cores must stay as they are)
                         if isinstance(cm, torch.nn.Conv2d):
                             cm.weight.data = cm.weight.data.contiguous(memory_format=torch.channels_last)

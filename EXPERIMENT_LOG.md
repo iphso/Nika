@@ -280,3 +280,52 @@ Remaining time in the fused train-precision profile (µs/frame, bs8):
 - the 2 fused blocks: 256
 - layout copies feeding the op: an ATen copy (40) and `triton_poi_fused_convnext` (35)
 - **the ConvOperator stack**: cuDNN fp32 dw3x3 138 (4 calls), plus its 1x1/GELU/FiLM kernels at ~100+67+66+51+35+28+25. That is about 500 µs, now the largest item.
+
+## §7 Fused ConvOperators + layout fix: train-precision decode at bf16-stock speed (2026-12-09; jobs 2112399/400; fused.py SplitOperator / DwMlp)
+**ConvOperator** (xs2: 18 -> 48 -> 9 channels; 1x1, GELU, dw3, GELU, 1x1, FiLM, dw3, GELU, 1x1; 2 per segment) was ~500 µs/frame in train precision.
+
+**Attempt 1: one persistent kernel.** The 2-px halo of the chained dw3s was exchanged through a per-program scratch tile in L1/L2. It was correct (rel. err 0.004) but 10x slower than compiled. The compiler held it to 48-64 registers per thread, with 1-3K spills. Abandoned.
+
+**Attempt 2: SplitOperator.**
+- The leading 1x1+GELU is left to inductor.
+- Then two `DwMlp` kernels: dw3 -> GELU -> 1x1 [-> FiLM]. Each starts with its depthwise conv reading global memory (the §6 pattern).
+- The first version also spilled. Cause: with nothing between the dw accumulator and `tl.dot`, Triton propagates the dot-operand layout back into the 9 tap loads.
+- Fix: `acc += 0 * tl.sum(acc, 1)[:, None]` anchors acc in a blocked layout, giving 0 spills. Not needed in the ConvNeXt kernel, whose LayerNorm reduction already anchors it.
+- Local GPU1 microbenchmark (bs8, µs/frame per operator):
+  - fp32: compiled 545 vs split 236
+  - bf16: compiled 349 vs split 152
+  - errors 0.004 / 0.011 vs compiled 0.0015 / 0.012
+
+**Layout copies.** A `flexible_layout` tag on the ops removed nothing. `torch.library.custom_op` in torch 2.7 has no tags argument, so the ops are now defined via `torch.library.Library`.
+
+What worked: calling `x.contiguous(channels_last)` inside the graph, before the op. Inductor folds it into the producer, and the ~75 µs/frame of copy kernels disappear (fused_bf16 train: 1.111 -> 1.043).
+
+**End-to-end** (c0, compiled max-autotune, ms/frame):
+
+| | ready PSNR | jockey PSNR | bs8 | bs1 |
+|---|---|---|---|---|
+| stock, train precision              | 27.7774 | 32.7626 | 1.254 | 2.97 |
+| stock, bf16                         | 27.0267 | 30.9401 | 0.750 | 2.97 |
+| fused blocks, train prec            | 27.7779 | 32.7644 | 1.043 | 2.37 |
+| fused blocks, bf16                  | 27.0275 | 30.9406 | 0.600 | 2.30 |
+| **fused blocks + operators, train prec** | **27.7780** | **32.7645** | **0.785** | **2.11** |
+| fused blocks + operators, bf16      | 27.0298 | 30.9363 | 0.545 | 2.23 |
+
+- **Train precision with all fusions: -37% at bs8, -29% at bs1, PSNR unchanged (+0.001 / +0.002).**
+- It runs within 5% of the stock bf16 decode (0.785 vs 0.750) while keeping the +0.75 dB (ready) and +1.82 dB (jockey) that bf16 loses.
+- On the quality-time plane the stock bf16 point is now nearly dominated.
+- In bf16 the fusions give -27%. bf16 remains a bad trade on quality.
+
+Remaining profile, fusedall train, bs8 (µs/frame), about 785 total:
+- 2 ConvNeXt kernels: 257, of which C48 fp32-I/O ~135 and C64 bf16 ~120. Still 3-5x above the copy floor.
+- 4 DwMlp kernels: 129
+- 1x1+GELU operator heads: 51
+- refiner pixel (un)shuffle / add: 43 + 25 + 19
+- group norm 21 + 9, cats 15 + 13, small kernels
+
+Next levers, in order:
+1. Tune the ConvNeXt kernel toward its floor: tiles on sm_120, SMEM halo, bf16 intermediate for the C48 decoder block.
+2. Fuse project_in/out and the refiner's unshuffle/1x1/shuffle/add into the block kernels' prologue and epilogue.
+3. WebGPU port (the same block-fusion structure applies).
+
+Status of the brief: the BitNode replacement at the dw site is a negative result (§3–§5). The decode-time frontier moves through whole-block fusion with an unchanged architecture, which is a systems result and not a new learned primitive.
