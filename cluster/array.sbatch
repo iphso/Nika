@@ -19,3 +19,5 @@ OUT=$(echo "$LINE" | $PY -c "import json,sys; a=json.loads(sys.stdin.read())['ar
 mkdir -p $OUT
 [ -f $OUT/bitnodes.json ] && { echo "done already"; exit 0; }
 $PY bitrun.py "${ARGS[@]}" 2>&1 | tee $OUT/train.log | grep -v "^  "
+# scratch is not fully durable (maintenance): mirror the finished run onto the group volume
+V=/work/GROUP/nika_bitnodes/results/runs; mkdir -p $V/$(dirname ${OUT#$B/runs/}) && rsync -a $OUT/ $V/${OUT#$B/runs/}/
