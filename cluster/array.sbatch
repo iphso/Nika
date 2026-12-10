@@ -8,7 +8,7 @@
 #SBATCH --time=04:00:00
 #SBATCH --output=/scratch/USER/nika_bitnodes/logs/%x_%A_%a.log
 set -e
-B=/scratch/USER/nika_bitnodes; PY=/scratch/USER/nika_well/env/bin/python
+B=/scratch/USER/nika_bitnodes; PY=/work/GROUP/nika_bitnodes/env/bin/python
 export PYTHONUNBUFFERED=1 TORCHINDUCTOR_CACHE_DIR=$B/inductor_cache
 cd $HOME/Projects/nika_bitnodes/src
 nvidia-smi --query-gpu=name --format=csv,noheader
