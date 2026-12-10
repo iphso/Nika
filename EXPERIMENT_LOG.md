@@ -329,3 +329,79 @@ Next levers, in order:
 3. WebGPU port (the same block-fusion structure applies).
 
 Status of the brief: the BitNode replacement at the dw site is a negative result (§3–§5). The decode-time frontier moves through whole-block fusion with an unchanged architecture, which is a systems result and not a new learned primitive.
+
+## §8 plan (2026-12-10): spend the freed decode time on a bigger decoder, and train longer (src/explore08.py)
+User (2026-12-10): "add more kernels ... train longer ... make the decoder bigger and more powerful now that we have
+the space for it ... 8bit optimized versions ... tune and expand". Fusion (§6-§7) freed ~0.47 ms/frame of the stock
+train-precision budget (1.254 ms/f, bs8, RTX PRO 6000).
+Arms, every one parameter-matched to R0 (bitrate-neutral; Tucker ranks trimmed, real:complex ratio kept, +-1%):
+| arm | change | params | ranks real / complex |
+|---|---|---|---|
+| c0  | R0 | 5.7747M | 50 / 40 |
+| h96 | segment-decoder width 48 -> 96 | 5.8090M (+0.60%) | 49 / 39 |
+| o96 | ConvOperator hidden 48 -> 96 | 5.8037M (+0.50%) | 49 / 39 |
+| r2  | refiner 2 ConvNeXt64 blocks | 5.8111M (+0.63%) | 50 / 40 |
+| big | h96 + o96 + r2 | 5.7770M (+0.04%) | 48 / 37 |
+The decoder is cheap in params: doubling its width costs one Tucker rank. 240 epochs (seeds 1, 2; c0 at 80 epochs
+= 10.3 min) for every arm, 480 epochs (seed 1) for c0 and big; logmse, lr 0.01, Ready + Jockey. 24 runs.
+Reading: PSNR delta vs c0 at equal epochs (paired by seed), then decode time of each trained arm through the §9 fused
+deploy; an arm is worth it if it beats c0 at equal epochs and its fused decode is <= the stock c0 decode time.
+STATUS: not launched. The cluster python env (/scratch/.../nika_well/env) was emptied on 2026-12-09 19:22 (bin/ and
+most of site-packages gone; other venvs on /scratch too); smoke 2122162 failed with exit 127. Needs a new env.
+
+## §9 The upsampler + refiner in 2 kernels (2026-12-10; local GPU1 RTX 5000 Ada; src/fused2.py, diag09.py, ubench09*.py)
+Exact rewrite of RefinedUpres(where="out"): y = PS_k(z), src = PU_k(y) = z, out = y + PS_k(R(z)) = PS_k(z + R(z)).
+So nothing at full resolution exists until the final store, and the refiner's unshuffle / shuffle / add (~87 us/f
+of the §7 profile) disappear. Kernels per segment:
+  dec  ConvNeXt_C (dw7, LN, MLP, residual) -> project_out (C -> 48; stores z) -> refiner inp (48 -> 64; stores a, bf16)
+  [mid plain fused ConvNeXt64 for refiners with > 1 block]
+  fin  ConvNeXt64 -> refiner out (64 -> 48) + z -> stored straight into the pixel-shuffled fp32 frame
+project_in stays with inductor (folding it into dec would recompute it for all 49 taps).
+Tiles: the §6 ConvNeXt tiles spill 500-1200 registers once the epilogue is added (8x16 x 8 warps: 1563 us/f vs
+275 us/f at 4x16 x 4 warps). Spill-free defaults: dec fp32 io 4x16/4w, bf16 io 4x8/4w, fin 4x8/4w; at decoder
+width 96 (padded to 128 channels) dec 1x32/8w (fp32) and 2x16/8w (bf16).
+Upres + refiner alone, compiled, random weights, B=4, us/frame (Ada; relative numbers only):
+| arm | prec | stock | fused | err (max abs / std) |
+|---|---|---|---|---|
+| R0  | train | 1909 | 653  | 0.023 |
+| R0  | bf16  | 1259 | 515  | 0.046 |
+| h96 | train | 2727 | 1056 | 0.023 |
+| h96 | bf16  | 1763 | 960  | 0.046 |
+| r2  | train | 2460 | 947  | 0.025 |
+| r2  | bf16  | 1800 | 847  | 0.048 |
+The fused width-96 decoder + refiner (1056) is cheaper than the stock width-48 one (1909): the §8 arms fit.
+
+## §10 Where the bf16 loss lives, and 8-bit (2026-12-10; local; src/prec10.py, e2e10.py; trained explore03 c0)
+Eager, every 5th frame (120), PSNR delta vs the as-trained precision. bf16 autocast per site:
+| site in bf16 | ready | jockey |
+|---|---|---|
+| whole block | -0.767 | -1.816 |
+| heads / GroupNorm / segment decoder | 0.000 | |
+| ConvOperators | -0.766 | |
+|   their input 1x1 only (18 -> 48 over cat[latent_t, latent_t+-1]) | **-0.760** | |
+|   their dw3s / inner 1x1 / output 1x1 / time path | 0.000 | |
+| any site's OUTPUT rounded to bf16 (storage) | 0.000 | |
+| **whole block bf16 except the operators' input 1x1 (fp32)** | **+0.0004** | **-0.0017** |
+The entire bf16 penalty of NIKA comes from one 18->48 1x1 per operator (presumably a near-cancelling difference of
+adjacent-time latents). The camera-ready fp32 decode was paying for one tiny layer.
+Fake-quantised dots (activations per pixel, weights per output channel; operators' input 1x1 excluded = "xin"):
+| dots quantised | int8 ready | int8 jockey | fp8 e4m3 ready | fp8 jockey |
+|---|---|---|---|---|
+| segment decoder (ConvNeXt MLP + project_in/out) | -0.004 | -0.001 | -0.058 | -0.053 |
+| operators (xin) | -0.006 | +0.003 | -0.017 | |
+| refiner | -0.060 | -0.086 | -0.596 | |
+| operators incl. input 1x1 | -4.10 | | -4.55 | |
+int8 beats fp8 everywhere. Decoder + operator dots can be int8 for free; the refiner (a residual correction) cannot.
+End to end, compiled max-autotune, ready c0 (local Ada; time is relative, ms/frame):
+| deploy | PSNR | bs8 | bs1 |
+|---|---|---|---|
+| stock train                          | 27.7626 | 3.442 | 5.83 |
+| stock bf16                           | 27.0028 | 2.201 | 4.81 |
+| §7 fused, train                      | 27.7632 | 2.112 | 3.05 |
+| §9 fused upres + operators, train    | 27.7637 | 1.723 | 2.63 |
+| §9 fused, bf16                       | 27.0057 | 1.154 | 2.47 |
+| **§10 fused, bf16 + fp32 op input**  | **27.7640** | **1.223** | **2.50** |
+§10 decodes 2.8x faster than stock at train-precision quality, and 1.8x faster than the stock bf16 decode while
+0.76 dB better. Needs confirming on the RTX PRO 6000 (cluster env down, §8).
+Next: int8 dot variants of the dec / DwMlp kernels (free in quality; most useful for the wider §8 decoders, where
+the MLP dots dominate); the §8 training runs once cluster has a python env.
