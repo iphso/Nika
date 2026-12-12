@@ -573,3 +573,19 @@ Same-process A/B (ab14.py, interleaved 5 rounds x 15 steps): fwd+bwd 68.7 -> **6
 on that node (node-to-node spread ~5%; prof12c's across-variant numbers are not reliable at this level). CPU profile
 (prof14b.py): the step is GPU-bound (wall 62.1 vs ~61 ms kernel time). bitrun --fused now includes swap_blocks;
 3-min smoke (ready): 47 epochs, PSNR 26.94 (§14: 45, 26.86; §13: 41, 26.69).
+
+### §13 frontier result (explore13, array 2153857): fused c0 vs §11 eager c0 at equal wall-clock budgets
+
+Same specs as §11 c0 plus `--fused` (§13 kernels: fused ConvNeXt + upres rewrite + ConvOperators; 1.65x the epochs).
+PSNR (dB), seeds 1 / 2:
+
+| budget | ready eager | ready fused13 | gain | jockey eager | jockey fused13 | gain |
+|---|---|---|---|---|---|---|
+| 15 min | 28.54 / 28.42 | 29.09 / 29.09 | +0.61 | 33.46 / 33.58 | 34.36 / 34.28 | +0.80 |
+| 30 min | 29.29 / 29.24 | 29.76 / 29.74 | +0.49 | 34.61 / 34.52 | 35.07 / 35.17 | +0.55 |
+| 60 min | 29.96 / 29.88 | — / 30.23 | +0.31 | 35.32 / 35.27 | 35.73 / 35.65 | +0.40 |
+| 120 min (s1) | 30.26 | 30.36 | +0.10 | 35.76 | 35.84 | +0.09 |
+
+Fused reaches eager's 2x-budget PSNR at roughly half the time up to 60 min (ready fused 60 min 30.23 vs eager 120
+min 30.26). The 120-min gain is small (+0.1 dB): c0 is near its plateau there. ready c0f_t60_s1 died at start with
+an uncorrectable ECC error on node node10 (hardware; exclude node07 and node10). Not rerun: --fused now includes §14.
