@@ -14,11 +14,12 @@ ARGS, sys.argv = sys.argv[1:], sys.argv[:1]     # explore08 parses argv at impor
 from common import cuda_time
 from fusedbw import swap_train
 import fusedop
+import fusedup
 from prof12 import FR, T, build, step_fn, dev
 from prof12b import grads
 
 
-VARS = ("eager", "fused", "fused_op")
+VARS = ("eager", "fused_op", "fused_up")
 TOPN = 40
 
 
@@ -42,7 +43,9 @@ def main():
                         p.add_(0.02 * torch.randn_like(p))
             if var.startswith("fused"):
                 n, nr = swap_train(m)
-                no = fusedop.swap_train_ops(m) if var == "fused_op" else 0
+                no = fusedop.swap_train_ops(m) if var in ("fused_op", "fused_up") else 0
+                if var == "fused_up":
+                    print(f"  [{arm}] fused_up: swapped {fusedup.swap_upres(m)} RefinedUpres (§14 fused glue)")
                 print(f"  [{arm}] {var}: swapped {n} ConvNeXt blocks, {nr} RefinedUpres, {no} ConvOperators", flush=True)
             t = torch.tensor([0.1, 0.4, 0.7, 0.9], device=dev)
             tgt = torch.randn(4, 3, 1080, 1920, device=dev, generator=torch.Generator(device=dev).manual_seed(1))

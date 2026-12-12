@@ -292,6 +292,53 @@ def _nsm(dev):
     return torch.cuda.get_device_properties(dev).multi_processor_count
 
 
+def _cnx_bw_ga(x, xh, rs, gy, p, meta, tl_):
+    """ConvNeXt backward up to (not including) b3: returns ga (grad wrt the dw7 output, NHWC) and the parameter
+    grads (dww, dwb, lnw, lnb, w1, b1, w2, b2). gx = gy + dw7^T(ga) is left to the caller (b3 or a fused epilogue)."""
+    C, CP, K, HID, eps = meta
+    B, _, H, W = x.shape
+    dev = x.device
+    f = dict(device=dev, dtype=torch.float32)
+    nsm = _nsm(dev)
+    bm, hc, nw, ns = _t(tl_, "b1", CP)
+    assert HID % hc == 0
+    nch = HID // hc
+    npg = min(triton.cdiv(B * H * W, bm), tl_.nprog_per_sm * nsm)
+    gxn = torch.empty((nch, B, H, W, C), **f)                  # NHWC per chunk
+    pw1 = torch.empty(npg, CP, HID, **f)
+    pw2 = torch.empty(npg, HID, CP, **f)
+    pb1 = torch.empty(npg, HID, **f)
+    pb2 = torch.empty(npg, CP, **f)
+    _cnx_b1[(npg, nch)](xh, gy, gxn, pw1, pb1, pw2, pb2, p["lnw"], p["lnb"], p["w1"], p["b1"], p["w2"],
+                        B * H * W, npg, C=C, CP=CP, HID=HID, HC=hc, BM=bm, num_warps=nw, num_stages=ns)
+    th, tw, nw, ns = _t(tl_, "b2", CP)
+    npg2 = min(B * triton.cdiv(H, th) * triton.cdiv(W, tw), getattr(tl_, "b2_nps", tl_.nprog_per_sm) * nsm)
+    ga = torch.empty_like(x)
+    plw = torch.empty(npg2, CP, **f)
+    plb = torch.empty(npg2, CP, **f)
+    pdb = torch.empty(npg2, CP, **f)
+    sep = getattr(tl_, "dwg", None) is not None and K == 7 and CP < 128
+    pdw = torch.zeros(npg2, K * K, CP, **f)
+    _cnx_b2[(npg2,)](x, xh, rs, gxn, ga, plw, plb, pdw, pdb, p["lnw"], B, H, W, B * H * W * C, npg2,
+                     C=C, CP=CP, K=K, NCH=nch, TH=th, TW=tw, GDW=getattr(tl_, "gdw", True) and not sep,
+                     num_warps=nw, num_stages=ns)
+    if sep:
+        th, tw, nw, ns = tl_.dwg
+        npg3 = min(B * triton.cdiv(H, th) * triton.cdiv(W, tw), tl_.dwg_nps * nsm)
+        pdw = torch.empty(npg3, K * K, CP, **f)
+        _cnx_dwg[(npg3,)](x, ga, pdw, B, H, W, npg3, K, C=C, CP=CP, K=K, TH=th, TW=tw, num_warps=nw,
+                          num_stages=ns)
+    g_dww = pdw.sum(0)[:, :C].t().reshape(C, 1, K, K)
+    g_dwb = pdb.sum(0)[:C]
+    g_lnw = plw.sum(0)[:C]
+    g_lnb = plb.sum(0)[:C]
+    g_w1 = pw1.sum(0)[:C].t()                 # [HID, C]  (Linear weight layout)
+    g_b1 = pb1.sum(0)
+    g_w2 = pw2.sum(0)[:, :C].t()              # [C, HID]
+    g_b2 = pb2.sum(0)[:C]
+    return ga, (g_dww, g_dwb, g_lnw, g_lnb, g_w1, g_b1, g_w2, g_b2)
+
+
 class _CNXFn(torch.autograd.Function):
     @staticmethod
     def forward(ctx, x, dww, dwb, lnw, lnb, w1, b1, w2, b2, blk, tiles):
@@ -315,50 +362,12 @@ class _CNXFn(torch.autograd.Function):
         p, (C, CP, K, HID, eps), tl_ = ctx.p, ctx.meta, ctx.tiles
         B, _, H, W = x.shape
         gy = gy.contiguous(memory_format=torch.channels_last)
-        dev = x.device
-        f = dict(device=dev, dtype=torch.float32)
-        nsm = _nsm(dev)
-        bm, hc, nw, ns = _t(tl_, "b1", CP)
-        assert HID % hc == 0
-        nch = HID // hc
-        npg = min(triton.cdiv(B * H * W, bm), tl_.nprog_per_sm * nsm)
-        gxn = torch.empty((nch, B, H, W, C), **f)                  # NHWC per chunk
-        pw1 = torch.empty(npg, CP, HID, **f)
-        pw2 = torch.empty(npg, HID, CP, **f)
-        pb1 = torch.empty(npg, HID, **f)
-        pb2 = torch.empty(npg, CP, **f)
-        _cnx_b1[(npg, nch)](xh, gy, gxn, pw1, pb1, pw2, pb2, p["lnw"], p["lnb"], p["w1"], p["b1"], p["w2"],
-                            B * H * W, npg, C=C, CP=CP, HID=HID, HC=hc, BM=bm, num_warps=nw, num_stages=ns)
-        th, tw, nw, ns = _t(tl_, "b2", CP)
-        npg2 = min(B * triton.cdiv(H, th) * triton.cdiv(W, tw), getattr(tl_, "b2_nps", tl_.nprog_per_sm) * nsm)
-        ga = torch.empty_like(x)
-        plw = torch.empty(npg2, CP, **f)
-        plb = torch.empty(npg2, CP, **f)
-        pdb = torch.empty(npg2, CP, **f)
-        sep = getattr(tl_, "dwg", None) is not None and K == 7 and CP < 128
-        pdw = torch.zeros(npg2, K * K, CP, **f)
-        _cnx_b2[(npg2,)](x, xh, rs, gxn, ga, plw, plb, pdw, pdb, p["lnw"], B, H, W, B * H * W * C, npg2,
-                         C=C, CP=CP, K=K, NCH=nch, TH=th, TW=tw, GDW=getattr(tl_, "gdw", True) and not sep,
-                         num_warps=nw, num_stages=ns)
-        if sep:
-            th, tw, nw, ns = tl_.dwg
-            npg3 = min(B * triton.cdiv(H, th) * triton.cdiv(W, tw), tl_.dwg_nps * nsm)
-            pdw = torch.empty(npg3, K * K, CP, **f)
-            _cnx_dwg[(npg3,)](x, ga, pdw, B, H, W, npg3, K, C=C, CP=CP, K=K, TH=th, TW=tw, num_warps=nw,
-                              num_stages=ns)
+        ga, g = _cnx_bw_ga(x, xh, rs, gy, p, ctx.meta, tl_)
         th, tw, nw, ns = _t(tl_, "b3", CP)
         gx = torch.empty_like(x)
         _cnx_b3[(triton.cdiv(H, th) * triton.cdiv(W, tw), B)](ga, gy, gx, p["dw"], H, W, C=C, CP=CP, K=K, TH=th,
                                                                TW=tw, num_warps=nw, num_stages=ns)
-        g_dww = pdw.sum(0)[:, :C].t().reshape(C, 1, K, K)
-        g_dwb = pdb.sum(0)[:C]
-        g_lnw = plw.sum(0)[:C]
-        g_lnb = plb.sum(0)[:C]
-        g_w1 = pw1.sum(0)[:C].t()                 # [HID, C]  (Linear weight layout)
-        g_b1 = pb1.sum(0)
-        g_w2 = pw2.sum(0)[:, :C].t()              # [C, HID]
-        g_b2 = pb2.sum(0)[:C]
-        return gx, g_dww, g_dwb, g_lnw, g_lnb, g_w1, g_b1, g_w2, g_b2, None, None
+        return (gx,) + g + (None, None)
 
 
 class TrainConvNeXt(torch.nn.Module):

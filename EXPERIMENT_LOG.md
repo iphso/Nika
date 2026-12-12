@@ -531,3 +531,31 @@ pixel shuffle ~13), SOAP 34.5 (31%), operators 16.8, heads 9.3, GroupNorm 3.2.
 
 **Frontier check** (explore13.py, bitrun --fused): c0 with the fused kernels at §11's budgets / seeds / videos
 (15, 30, 60 x seeds 1, 2 + 120 s1; ready, jockey), directly comparable with §11's eager c0.
+
+## §14 (2026-12-12) whole-upres fusion: the 1x1 convs, add and pixel shuffle folded into the ConvNeXt kernels
+
+User: leave SOAP alone; fuse the upres glue. `src/fusedup.py` (`swap_upres`) replaces the §12 RefinedUpres rewrite
+PS(z + R(z)) by one autograd op over the whole decoder + refiner:
+fwd  `_up_fwd` EPI 1 = decoder ConvNeXt + Po + Ri epilogue (stores y, z, c); EPI 2 = refiner ConvNeXt + Ro + add z +
+     pixel-shuffled NCHW store (stores d, out). Only project_in (12 -> 48) stays a cuDNN 1x1.
+bwd  `_up_g` (gout read in pixel-unshuffled order, gd = gv Ro^T, gRo); refiner b1/b2 (fusedbw, now split out as
+     `_cnx_bw_ga`); `_up_b3r` = refiner b3 + Ri / Po backward (gz = gv + gc Ri^T, gy = gz Po^T, gRi, gPo); decoder
+     b1/b2; `_up_b3d` = decoder b3 + project_in backward.
+
+| one c0 RefinedUpres fwd+bwd, B 4 x 270 x 480 (cluster) | ms |
+|---|---|
+| eager | 24.07 |
+| §12 swap (fused ConvNeXt, eager glue) | 11.23 |
+| §14 first version | 11.31 |
+| + fixes (below) + tile sweep | **8.47** |
+
+First-version bugs: (a) the buffer helper made an empty NCHW tensor and then `.contiguous(channels_last)`, a full
+copy per buffer (~1.5 ms); (b) partial edge tiles (H 270 / TH 4) let out-of-frame pixels of gx = gy + dw7^T ga enter
+the bias sums (ref.inp.bias grad 2.2e-2 off fp64; §12's b3 only masked its store); (c) `_up_fwd` spilled 418 / 196
+regs: runtime dy tap loop + `_fence` on the dw accumulator and MLP output + reloading the residual centre -> 0-20.
+Grads vs fp64 (refiner fp32): eager tf32 median 4.8e-4; §12 swap 1.0e-3 (worst 1.9e-3); §14 2.1e-3 (worst 2.8e-3).
+
+Full c0 step (prof12c, cluster): §13 109.8 ms (fwd+bwd 78.4) -> **§14 100.7 ms (fwd+bwd 69.4), 3.82 s/epoch, x1.88 vs
+eager** (189.5). bitrun --fused now includes swap_upres; 3-min smoke (ready): 45 epochs, PSNR 26.86 (§13: 41, 26.69).
+Remaining fwd+bwd 65.5 ms of kernels: ConvNeXt b1 + b2 18.7, operators ~12.5, _up_fwd 5.8, _up_b3r 3.6, per-program
+partial sums + zero fills ~4 (reduce x220, fill x288), GroupNorm ~1.5.
