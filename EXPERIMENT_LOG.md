@@ -559,3 +559,17 @@ Full c0 step (prof12c, cluster): §13 109.8 ms (fwd+bwd 78.4) -> **§14 100.7 ms
 eager** (189.5). bitrun --fused now includes swap_upres; 3-min smoke (ready): 45 epochs, PSNR 26.86 (§13: 41, 26.69).
 Remaining fwd+bwd 65.5 ms of kernels: ConvNeXt b1 + b2 18.7, operators ~12.5, _up_fwd 5.8, _up_b3r 3.6, per-program
 partial sums + zero fills ~4 (reduce x220, fill x288), GroupNorm ~1.5.
+
+### §14b operator-stage fusion (NikaBlock glue)
+
+Op-level profile of the §14 step (prof14.py): the leftover was mostly the model's own glue around the operators, not
+the kernels' partial sums: torch.cat of each operator's 2 x 12 inputs, 5-D select backward (zeros + copy + add on
+[B, 3, 12, 270, 480]), zeros_like / += residual, layout copies to channels-last. `fusedop._StageFn` + `swap_blocks`
+(NikaBlock.forward for the default call, operator_steps 1; else falls back to the original): both fused operators
+read their two input halves straight from the NCHW GroupNorm output (generic `_xoff` addressing in _op_a / _op_f), the
+forward op's C kernel adds gn[:, 1], the backward op's adds the first output in place; backward writes one gn-shaped
+grad (slot 1 = g_agg, F and B accumulate into it). Grads vs eager unchanged (median 2.26e-3).
+Same-process A/B (ab14.py, interleaved 5 rounds x 15 steps): fwd+bwd 68.7 -> **63.2 ms**, full step 107.1 -> **99.2 ms**
+on that node (node-to-node spread ~5%; prof12c's across-variant numbers are not reliable at this level). CPU profile
+(prof14b.py): the step is GPU-bound (wall 62.1 vs ~61 ms kernel time). bitrun --fused now includes swap_blocks;
+3-min smoke (ready): 47 epochs, PSNR 26.94 (§14: 45, 26.86; §13: 41, 26.69).

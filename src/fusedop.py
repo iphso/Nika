@@ -40,6 +40,14 @@ def _tile(t, ntile, ntw, r, H, W, TH: tl.constexpr, TW: tl.constexpr):
 
 
 @triton.jit
+def _xoff(bi, pix, ci, XBS, S1, S2, CS, PS, XC: tl.constexpr):
+    """operator-input addressing: channel ci < XC from slot offset S1, else from S2 (two halves of the input read from
+    different time slots of one tensor, no cat); channel stride CS, pixel stride PS, batch stride XBS. pix: [BM, 1].
+    Plain channels-last [B, H, W, CI]: XBS = H W CI, S1 = S2 = 0, CS = 1, PS = XC = CI."""
+    return bi * XBS + tl.where(ci < XC, S1, S2)[None, :] + (ci % XC)[None, :] * CS + pix * PS
+
+
+@triton.jit
 def _dw(Z, zb, yy, xx, h, hin, H, W, DW, db, HD: tl.constexpr, HP: tl.constexpr, BM: tl.constexpr):
     """depthwise 3x3 (zero padding) of a [., H, W, HD] channels-last map at the tile pixels, + bias."""
     acc = tl.zeros([BM, HP], dtype=tl.float32) + db[None, :]
@@ -55,7 +63,7 @@ def _dw(Z, zb, yy, xx, h, hin, H, W, DW, db, HD: tl.constexpr, HP: tl.constexpr,
 
 
 @triton.jit
-def _op_a(X, G1, W0, B0, H, W, NT, NPROG, CI: tl.constexpr, CIP: tl.constexpr, HD: tl.constexpr, HP: tl.constexpr,
+def _op_a(X, G1, W0, B0, H, W, NT, NPROG, XBS, S1, S2, CS, PS, XC: tl.constexpr, CI: tl.constexpr, CIP: tl.constexpr, HD: tl.constexpr, HP: tl.constexpr,
           TH: tl.constexpr, TW: tl.constexpr, PREC: tl.constexpr):
     BM: tl.constexpr = TH * TW
     pid = tl.program_id(0)
@@ -68,7 +76,8 @@ def _op_a(X, G1, W0, B0, H, W, NT, NPROG, CI: tl.constexpr, CIP: tl.constexpr, H
     for t in range(pid, NT, NPROG):
         bi, yy, xx, pin = _tile(t, ntile, ntw, r, H, W, TH, TW)
         pix = (yy * W + xx)[:, None]
-        xs = tl.load(X + bi * H * W * CI + pix * CI + ci[None, :], mask=pin[:, None] & (ci < CI)[None, :], other=0.0)
+        xs = tl.load(X + _xoff(bi, pix, ci, XBS, S1, S2, CS, PS, XC), mask=pin[:, None] & (ci < CI)[None, :],
+                     other=0.0)
         h0 = tl.dot(xs, tl.load(W0 + ci[:, None] * HP + h[None, :]), input_precision=PREC) + b0[None, :]
         tl.store(G1 + bi * H * W * HD + pix * HD + h[None, :], h0 * _gelu_cdf(h0), mask=pin[:, None] & (h < HD)[None, :])
 
@@ -97,7 +106,7 @@ def _op_b(G1, MOD, DW1, DB1, W2, B2, GB, H, W, NT, NPROG, HD: tl.constexpr, HP: 
 
 
 @triton.jit
-def _op_c(MOD, Y, DW2, DB2, W3, B3, H, W, NT, NPROG, HD: tl.constexpr, HP: tl.constexpr, CO: tl.constexpr,
+def _op_c(MOD, Y, DW2, DB2, W3, B3, H, W, NT, NPROG, R, RBS, RS, RCS, RPS, RES: tl.constexpr, HD: tl.constexpr, HP: tl.constexpr, CO: tl.constexpr,
           COP: tl.constexpr, TH: tl.constexpr, TW: tl.constexpr, PREC: tl.constexpr):
     BM: tl.constexpr = TH * TW
     pid = tl.program_id(0)
@@ -112,6 +121,9 @@ def _op_c(MOD, Y, DW2, DB2, W3, B3, H, W, NT, NPROG, HD: tl.constexpr, HP: tl.co
         bi, yy, xx, pin = _tile(t, ntile, ntw, r, H, W, TH, TW)
         d2 = _dw(MOD, bi * H * W * HD, yy, xx, h, h < HD, H, W, DW2, db2, HD, HP, BM)
         y = tl.dot(_fence(d2 * _gelu_cdf(d2)), tl.load(W3 + h[:, None] * COP + o[None, :]), input_precision=PREC) + b3[None, :]
+        if RES:     # y += residual (e.g. the block's current input, or the other operator's output: in place)
+            y += tl.load(R + bi * RBS + RS + o[None, :] * RCS + (yy * W + xx)[:, None] * RPS,
+                         mask=pin[:, None] & (o < CO)[None, :], other=0.0)
         tl.store(Y + bi * H * W * CO + (yy * W + xx)[:, None] * CO + o[None, :], y,
                  mask=pin[:, None] & (o < CO)[None, :])
 
@@ -215,7 +227,8 @@ def _op_e(G1, GD2, GD1, PW2, PB2, PDW2, PDB1, PGB, DW1, DB1, W2, B2, DW2, GB, H,
 
 
 @triton.jit
-def _op_f(X, G1, GD1, GX, PW0, PB0, PDW1, W0, B0, DW1, H, W, NT, NPROG, NK, GDW: tl.constexpr, CI: tl.constexpr, CIP: tl.constexpr,
+def _op_f(X, G1, GD1, GX, PW0, PB0, PDW1, W0, B0, DW1, H, W, NT, NPROG, NK, XBS, S1, S2, CS, PS,
+          XC: tl.constexpr, A1: tl.constexpr, A2: tl.constexpr, GDW: tl.constexpr, CI: tl.constexpr, CIP: tl.constexpr,
           HD: tl.constexpr, HP: tl.constexpr, TH: tl.constexpr, TW: tl.constexpr, PREC: tl.constexpr):
     BM: tl.constexpr = TH * TW
     pid = tl.program_id(0)
@@ -234,9 +247,9 @@ def _op_f(X, G1, GD1, GX, PW0, PB0, PDW1, W0, B0, DW1, H, W, NT, NPROG, NK, GDW:
     for t in range(pid, NT, NPROG):
         bi, yy, xx, pin = _tile(t, ntile, ntw, r, H, W, TH, TW)
         pix = (yy * W + xx)[:, None]
-        xb = bi * H * W * CI
         hb = bi * H * W * HD
-        xs = tl.load(X + xb + pix * CI + ci[None, :], mask=pin[:, None] & ciin[None, :], other=0.0)
+        xo = _xoff(bi, pix, ci, XBS, S1, S2, CS, PS, XC)
+        xs = tl.load(X + xo, mask=pin[:, None] & ciin[None, :], other=0.0)
         xs = _fence(xs)
         h0 = _fence(tl.dot(xs, tl.load(W0 + ci[:, None] * HP + h[None, :]), input_precision=PREC)) + b0[None, :]
         g1 = tl.load(G1 + hb + pix * HD + h[None, :], mask=pin[:, None] & hin[None, :], other=0.0)
@@ -253,7 +266,15 @@ def _op_f(X, G1, GD1, GX, PW0, PB0, PDW1, W0, B0, DW1, H, W, NT, NPROG, NK, GDW:
         gw0 += tl.dot(tl.trans(xs), gh0, input_precision=PREC)
         gb0 += tl.sum(gh0, 0)
         gx = _fence(tl.dot(gh0, tl.load(W0 + ci[None, :] * HP + h[:, None]), input_precision=PREC))
-        tl.store(GX + xb + pix * CI + ci[None, :], gx, mask=pin[:, None] & ciin[None, :])
+        if A1 or A2:    # accumulate into the half(s) whose grad buffer already holds other contributions
+            if A1 and A2:
+                am = ci >= 0
+            elif A1:
+                am = ci < XC
+            else:
+                am = ci >= XC
+            gx += tl.load(GX + xo, mask=pin[:, None] & (ciin & am)[None, :], other=0.0)
+        tl.store(GX + xo, gx, mask=pin[:, None] & ciin[None, :])
     tl.store(PW0 + pid * CIP * HP + ci[:, None] * HP + h[None, :], gw0)
     tl.store(PB0 + pid * HP + h, gb0)
     tl.store(PDW1 + pid * 16 * HP + kr[:, None] * HP + h[None, :], gdw1)
@@ -304,61 +325,125 @@ def _grid(T, key, B, H, W, nsm):
     return npg, nt, dict(TH=th, TW=tw, PREC=T.prec, num_warps=nw, num_stages=ns)
 
 
+def _op_fwd(p, meta, T, x, xa, gbc, B, H, W, y, res=None):
+    """A, B, C launches. x read with addressing xa = (XBS, S1, S2, CS, PS, XC); y [B, CO, H, W] channels-last;
+    res = (R, RBS, RS, RCS, RPS): y += residual. Returns g1, mod (saved for backward)."""
+    CI, CIP, HD, HP, CO, COP = meta
+    dev = y.device
+    f = dict(device=dev, dtype=torch.float32, memory_format=torch.channels_last)
+    nsm = _nsm(dev)
+    g1 = torch.empty(B, HD, H, W, **f)
+    mod = torch.empty(B, HD, H, W, **f)
+    XBS, S1, S2, CS, PS, XC = xa
+    npg, nt, kw = _grid(T, "a", B, H, W, nsm)
+    _op_a[(npg,)](x, g1, p["w0"], p["b0"], H, W, nt, npg, XBS, S1, S2, CS, PS, XC=XC, CI=CI, CIP=CIP, HD=HD, HP=HP,
+                  **kw)
+    npg, nt, kw = _grid(T, "b", B, H, W, nsm)
+    _op_b[(npg,)](g1, mod, p["dw1"], p["db1"], p["w2"], p["b2"], gbc, H, W, nt, npg, HD=HD, HP=HP, **kw)
+    npg, nt, kw = _grid(T, "c", B, H, W, nsm)
+    R, RBS, RS, RCS, RPS = res if res is not None else (y, 0, 0, 0, 0)
+    _op_c[(npg,)](mod, y, p["dw2"], p["db2"], p["w3"], p["b3"], H, W, nt, npg, R, RBS, RS, RCS, RPS,
+                  RES=res is not None, HD=HD, HP=HP, CO=CO, COP=COP, **kw)
+    return g1, mod
+
+
+def _op_bwd(p, meta, T, x, xa, gx, acc, gbc, g1, mod, gy, B, H, W):
+    """D, E, F launches; gx written with the input addressing xa (acc = (A1, A2): accumulate into that half).
+    Returns (ggb [B, 2 HD], [param grads in _params order])."""
+    CI, CIP, HD, HP, CO, COP = meta
+    f = dict(device=gy.device, dtype=torch.float32)
+    nsm = _nsm(gy.device)
+    npg, nt, kw = _grid(T, "d", B, H, W, nsm)
+    gd2 = torch.empty_like(mod)
+    pw3, pb3, pdb2 = torch.empty(npg, HP, COP, **f), torch.empty(npg, COP, **f), torch.empty(npg, HP, **f)
+    _op_d[(npg,)](mod, gy, gd2, pw3, pb3, pdb2, p["dw2"], p["db2"], p["w3"], H, W, nt, npg,
+                  HD=HD, HP=HP, CO=CO, COP=COP, **kw)
+    _, nt, kw = _grid(T, "e", 1, H, W, nsm)
+    npb = min(nt, triton.cdiv(getattr(T, "e_nps", T.nprog_per_sm) * nsm, B))
+    gd1 = torch.empty_like(mod)
+    S = B * npb
+    pw2, pb2, pdb1 = torch.empty(S, HP, HP, **f), torch.empty(S, HP, **f), torch.empty(S, HP, **f)
+    pdw2, pgb = torch.empty(S, 16, HP, **f), torch.empty(B, npb, 2, HP, **f)
+    _op_e[(npb, B)](g1, gd2, gd1, pw2, pb2, pdw2, pdb1, pgb, p["dw1"], p["db1"], p["w2"], p["b2"], p["dw2"], gbc,
+                    H, W, npb, 9, GDW=T.gdw, HD=HD, HP=HP, **kw)
+    npg, nt, kw = _grid(T, "f", B, H, W, nsm)
+    pw0, pb0, pdw1 = torch.empty(npg, CIP, HP, **f), torch.empty(npg, HP, **f), torch.empty(npg, 16, HP, **f)
+    XBS, S1, S2, CS, PS, XC = xa
+    _op_f[(npg,)](x, g1, gd1, gx, pw0, pb0, pdw1, p["w0"], p["b0"], p["dw1"], H, W, nt, npg, 9, XBS, S1, S2, CS, PS,
+                  XC=XC, A1=acc[0], A2=acc[1], GDW=T.gdw, CI=CI, CIP=CIP, HD=HD, HP=HP, **kw)
+    ggb = pgb.sum(1)[:, :, :HD].reshape(B, 2 * HD)
+    g = [pw0.sum(0)[:CI, :HD].t().reshape(HD, CI, 1, 1), pb0.sum(0)[:HD],
+         pdw1.sum(0)[:9, :HD].t().reshape(HD, 1, 3, 3), pdb1.sum(0)[:HD],
+         pw2.sum(0)[:HD, :HD].t().reshape(HD, HD, 1, 1), pb2.sum(0)[:HD],
+         pdw2.sum(0)[:9, :HD].t().reshape(HD, 1, 3, 3), pdb2.sum(0)[:HD],
+         pw3.sum(0)[:HD, :CO].t().reshape(CO, HD, 1, 1), pb3.sum(0)[:CO]]
+    return ggb, g
+
+
 class _OpFn(torch.autograd.Function):
     @staticmethod
     def forward(ctx, x, gb, op, T, *params):
-        p, (CI, CIP, HD, HP, CO, COP) = _pack_op(op)
+        p, meta = _pack_op(op)
+        CI, CO = meta[0], meta[4]
         B, _, H, W = x.shape
         xc = x.contiguous(memory_format=torch.channels_last)
         gbc = gb.contiguous()
-        f = dict(device=x.device, dtype=torch.float32, memory_format=torch.channels_last)
-        nsm = _nsm(x.device)
-        g1 = torch.empty(B, HD, H, W, **f)
-        mod = torch.empty(B, HD, H, W, **f)
-        y = torch.empty(B, CO, H, W, **f)
-        npg, nt, kw = _grid(T, "a", B, H, W, nsm)
-        _op_a[(npg,)](xc, g1, p["w0"], p["b0"], H, W, nt, npg, CI=CI, CIP=CIP, HD=HD, HP=HP, **kw)
-        npg, nt, kw = _grid(T, "b", B, H, W, nsm)
-        _op_b[(npg,)](g1, mod, p["dw1"], p["db1"], p["w2"], p["b2"], gbc, H, W, nt, npg, HD=HD, HP=HP, **kw)
-        npg, nt, kw = _grid(T, "c", B, H, W, nsm)
-        _op_c[(npg,)](mod, y, p["dw2"], p["db2"], p["w3"], p["b3"], H, W, nt, npg, HD=HD, HP=HP, CO=CO, COP=COP, **kw)
+        y = torch.empty(B, CO, H, W, device=x.device, dtype=torch.float32, memory_format=torch.channels_last)
+        g1, mod = _op_fwd(p, meta, T, xc, (H * W * CI, 0, 0, 1, CI, CI), gbc, B, H, W, y)
         ctx.save_for_backward(xc, gbc, g1, mod)
-        ctx.p, ctx.meta, ctx.T = p, (CI, CIP, HD, HP, CO, COP), T
+        ctx.p, ctx.meta, ctx.T = p, meta, T
         return y
 
     @staticmethod
     def backward(ctx, gy):
         x, gbc, g1, mod = ctx.saved_tensors
-        p, (CI, CIP, HD, HP, CO, COP), T = ctx.p, ctx.meta, ctx.T
+        CI = ctx.meta[0]
         B, _, H, W = x.shape
         gy = gy.contiguous(memory_format=torch.channels_last)
-        f = dict(device=x.device, dtype=torch.float32)
-        nsm = _nsm(x.device)
-        npg, nt, kw = _grid(T, "d", B, H, W, nsm)
-        gd2 = torch.empty_like(mod)
-        pw3, pb3, pdb2 = torch.empty(npg, HP, COP, **f), torch.empty(npg, COP, **f), torch.empty(npg, HP, **f)
-        _op_d[(npg,)](mod, gy, gd2, pw3, pb3, pdb2, p["dw2"], p["db2"], p["w3"], H, W, nt, npg,
-                      HD=HD, HP=HP, CO=CO, COP=COP, **kw)
-        _, nt, kw = _grid(T, "e", 1, H, W, nsm)
-        npb = min(nt, triton.cdiv(getattr(T, "e_nps", T.nprog_per_sm) * nsm, B))
-        gd1 = torch.empty_like(mod)
-        S = B * npb
-        pw2, pb2, pdb1 = torch.empty(S, HP, HP, **f), torch.empty(S, HP, **f), torch.empty(S, HP, **f)
-        pdw2, pgb = torch.empty(S, 16, HP, **f), torch.empty(B, npb, 2, HP, **f)
-        _op_e[(npb, B)](g1, gd2, gd1, pw2, pb2, pdw2, pdb1, pgb, p["dw1"], p["db1"], p["w2"], p["b2"], p["dw2"], gbc,
-                        H, W, npb, 9, GDW=T.gdw, HD=HD, HP=HP, **kw)
-        npg, nt, kw = _grid(T, "f", B, H, W, nsm)
         gx = torch.empty_like(x)
-        pw0, pb0, pdw1 = torch.empty(npg, CIP, HP, **f), torch.empty(npg, HP, **f), torch.empty(npg, 16, HP, **f)
-        _op_f[(npg,)](x, g1, gd1, gx, pw0, pb0, pdw1, p["w0"], p["b0"], p["dw1"], H, W, nt, npg, 9, GDW=T.gdw,
-                      CI=CI, CIP=CIP, HD=HD, HP=HP, **kw)
-        ggb = pgb.sum(1)[:, :, :HD].reshape(B, 2 * HD)
-        g = [pw0.sum(0)[:CI, :HD].t().reshape(HD, CI, 1, 1), pb0.sum(0)[:HD],
-             pdw1.sum(0)[:9, :HD].t().reshape(HD, 1, 3, 3), pdb1.sum(0)[:HD],
-             pw2.sum(0)[:HD, :HD].t().reshape(HD, HD, 1, 1), pb2.sum(0)[:HD],
-             pdw2.sum(0)[:9, :HD].t().reshape(HD, 1, 3, 3), pdb2.sum(0)[:HD],
-             pw3.sum(0)[:HD, :CO].t().reshape(CO, HD, 1, 1), pb3.sum(0)[:CO]]
+        ggb, g = _op_bwd(ctx.p, ctx.meta, ctx.T, x, (H * W * CI, 0, 0, 1, CI, CI), gx, (False, False), gbc, g1, mod,
+                         gy, B, H, W)
         return (gx, ggb, None, None, *g)
+
+
+class _StageFn(torch.autograd.Function):
+    """§14 the NikaBlock operator stage (operator_steps 1): with gn = GroupNorm output viewed [B, 3, C, H, W] (NCHW,
+    slots t-1, t, t+1),  agg = gn[:, 1] + Fop(cat(gn[:, 0], gn[:, 1]), tf) + Bop(cat(gn[:, 1], gn[:, 2]), tb).
+    The operators read their two input halves straight from gn (no cat / layout copies); Fop's C kernel adds gn[:, 1],
+    Bop's adds Fop's output in place. Backward writes one gn-shaped grad: slot 1 = g_agg, then F (slots 0, 1 += ) and
+    B (slots 1 +=, 2)."""
+
+    @staticmethod
+    def forward(ctx, gn, gbf, gbb, opf, opb, T, *params):
+        B, n, C, H, W = gn.shape
+        assert n == 3
+        gn = gn.contiguous()
+        pf, mf = _pack_op(opf)
+        pb, mb = _pack_op(opb)
+        assert mf[0] == mb[0] == 2 * C and mf[4] == mb[4] == C
+        xbs, sl = 3 * C * H * W, C * H * W
+        y = torch.empty(B, C, H, W, device=gn.device, dtype=torch.float32, memory_format=torch.channels_last)
+        gbf, gbb = gbf.contiguous(), gbb.contiguous()
+        g1f, modf = _op_fwd(pf, mf, T, gn, (xbs, 0, sl, H * W, 1, C), gbf, B, H, W, y, (gn, xbs, sl, H * W, 1))
+        g1b, modb = _op_fwd(pb, mb, T, gn, (xbs, sl, 2 * sl, H * W, 1, C), gbb, B, H, W, y, (y, H * W * C, 0, 1, C))
+        ctx.save_for_backward(gn, gbf, gbb, g1f, modf, g1b, modb)
+        ctx.p, ctx.T = (pf, mf, pb, mb), T
+        return y
+
+    @staticmethod
+    def backward(ctx, gy):
+        gn, gbf, gbb, g1f, modf, g1b, modb = ctx.saved_tensors
+        pf, mf, pb, mb = ctx.p
+        B, _, C, H, W = gn.shape
+        xbs, sl = 3 * C * H * W, C * H * W
+        gy = gy.contiguous(memory_format=torch.channels_last)
+        ggn = torch.empty_like(gn)
+        ggn[:, 1].copy_(gy)
+        ggf, gf = _op_bwd(pf, mf, ctx.T, gn, (xbs, 0, sl, H * W, 1, C), ggn, (False, True), gbf, g1f, modf, gy,
+                          B, H, W)
+        ggb, gb = _op_bwd(pb, mb, ctx.T, gn, (xbs, sl, 2 * sl, H * W, 1, C), ggn, (True, False), gbb, g1b, modb, gy,
+                          B, H, W)
+        return (ggn, ggf, ggb, None, None, None, *gf, *gb)
 
 
 def _params(op):
@@ -383,5 +468,58 @@ def swap_train_ops(model, tiles=OPTiles, max_hd=64):
             object.__setattr__(mod, "_fused_op", True)
             object.__setattr__(mod, "_op_tiles", tiles)
             mod.forward = types.MethodType(_convop_forward, mod)
+            n += 1
+    return n
+
+
+def _block_forward(self, norm_t, noise_op=None, **kw):
+    """§14 NikaBlock.forward for the default call (no zero_* / return_* flags, operator_steps 1, plain operators):
+    identical math up to the GroupNorm, then the operator stage as one _StageFn (fused ops read gn directly).
+    Anything else falls back to the original forward."""
+    ops_ok = getattr(self.forward_operators[0], "_fused_op", False) and getattr(self.backward_operators[0], "_fused_op",
+                                                                                 False)
+    if noise_op is not None or any(kw.values()) or self.efficient_mode or int(self.operator_steps) != 1 or not ops_ok:
+        return type(self).forward(self, norm_t, noise_op=noise_op, **kw)
+    if type(norm_t) is not torch.Tensor:
+        norm_t = torch.tensor([norm_t], device=self.grid_features.grid.device, dtype=torch.float32)
+    norm_t = (norm_t * (self.orig_T - 1) + float(self.operator_steps)) * self.dT
+    B, S = norm_t.shape[0], 1
+    times = (norm_t.unsqueeze(1) + self._operator_offsets.to(dtype=norm_t.dtype)).clamp(0.0, 1.0)   # [B, 3]
+    times_flat = times.reshape(-1)
+    zero_base = self._zero_base.expand(B, -1, -1, -1)
+    shp = (B, 2 * S + 1, self.C, self.H, self.W)
+    comps = {}
+    comps['real'] = self.real_tucker(times_flat).view(shp) if hasattr(self, 'real_tucker') \
+        else zero_base.unsqueeze(1).expand(*shp)
+    comps['grid'] = self.grid_features(times_flat).view(shp) if hasattr(self, 'grid_features') \
+        else zero_base.unsqueeze(1).expand(*shp)
+    comps['complex'] = self.complex_tucker(times_flat, zero_tucker=False, zero_grid=False).view(shp) \
+        if hasattr(self, 'complex_tucker') else zero_base.unsqueeze(1).expand(*shp)
+    for name in ('realprod', 'spec_tucker', 'spec_grid'):
+        if hasattr(self, name):
+            comps[name] = getattr(self, name)(times_flat).view(shp)
+    parts = [comps[name] for name in getattr(self, '_head_order', ['grid', 'real', 'complex'])]
+    total_c = sum(p.shape[2] for p in parts)
+    base_all = torch.cat(parts, dim=2)
+    gn = self.groupnorm(base_all.view(B * (2 * S + 1), total_c, self.H, self.W)).view(B, 2 * S + 1, total_c,
+                                                                                         self.H, self.W)
+    opf, opb = self.forward_operators[0], self.backward_operators[0]
+
+    def film(op, t):
+        gb = op.t_modulator(op.encoding(t))
+        return (gb.expand(B, -1) if gb.shape[0] != B else gb).float()
+
+    agg = _StageFn.apply(gn, film(opf, times[:, 0]), film(opb, times[:, 2]), opf, opb, opf._op_tiles,
+                         *_params(opf), *_params(opb))
+    return self.upres(agg)
+
+
+def swap_blocks(model):
+    """§14: NikaBlock forwards -> _block_forward (after swap_train_ops). Returns the number swapped."""
+    from nika import NikaBlock
+    n = 0
+    for mod in model.modules():
+        if isinstance(mod, NikaBlock) and "forward" not in mod.__dict__:
+            mod.forward = types.MethodType(_block_forward, mod)
             n += 1
     return n

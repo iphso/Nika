@@ -3,7 +3,7 @@
   python bitrun.py --bit '<json>' [--bit_lr_mult 1] [--bit_tau 1] [--bit_opgrad hard] [--bit_surrogate brs]
                    [--fused] <every fit.py argument>
 --fused: train with the §12-§14 fused Triton kernels (fusedbw.swap_train + fusedop.swap_train_ops +
-         fusedup.swap_upres).
+         fusedup.swap_upres + fusedop.swap_blocks).
 
 --bit json: {"<site>": {"type": <replacement>, ...kwargs}, ...}
   sites:  dec_dw  every segment decoder's ConvNeXt 7x7 depthwise conv (48 ch)
@@ -198,7 +198,7 @@ def main():
             import fusedop
             import fusedup
             print("bitrun: fused kernels", fusedbw.swap_train(m), fusedop.swap_train_ops(m), fusedup.swap_upres(m),
-                  flush=True)
+                  fusedop.swap_blocks(m), flush=True)
         n_bit = sum(p.numel() for p in bit_params(m))
         print("bitrun:", json.dumps({k: len(v) for k, v in STATE["sites"].items()}), f"bit params {n_bit}",
               f"total {sum(p.numel() for p in m.parameters())}", flush=True)

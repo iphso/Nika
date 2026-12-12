@@ -19,7 +19,7 @@ from prof12 import FR, T, build, step_fn, dev
 from prof12b import grads
 
 
-VARS = ("eager", "fused_op", "fused_up")
+VARS = ("eager", "fused_up", "fused_blk")
 TOPN = 40
 
 
@@ -43,7 +43,10 @@ def main():
                         p.add_(0.02 * torch.randn_like(p))
             if var.startswith("fused"):
                 n, nr = swap_train(m)
-                no = fusedop.swap_train_ops(m) if var in ("fused_op", "fused_up") else 0
+                no = fusedop.swap_train_ops(m) if var in ("fused_op", "fused_up", "fused_blk") else 0
+                if var == "fused_blk":
+                    print(f"  [{arm}] fused_blk: swapped {fusedup.swap_upres(m)} RefinedUpres, "
+                          f"{fusedop.swap_blocks(m)} NikaBlock operator stages")
                 if var == "fused_up":
                     print(f"  [{arm}] fused_up: swapped {fusedup.swap_upres(m)} RefinedUpres (§14 fused glue)")
                 print(f"  [{arm}] {var}: swapped {n} ConvNeXt blocks, {nr} RefinedUpres, {no} ConvOperators", flush=True)

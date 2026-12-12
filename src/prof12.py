@@ -119,7 +119,7 @@ def main():
         m, opt = build(arm)
         if "--fused" in ARGS:                       # §13: fused ConvNeXt / RefinedUpres / ConvOperator kernels
             import fusedbw, fusedop, fusedup
-            print("   fused:", fusedbw.swap_train(m), fusedop.swap_train_ops(m), fusedup.swap_upres(m), flush=True)
+            print("   fused:", fusedbw.swap_train(m), fusedop.swap_train_ops(m), fusedup.swap_upres(m), fusedop.swap_blocks(m), flush=True)
         gen = torch.Generator(device=dev).manual_seed(0)
         step = step_fn(m, opt, gen)
         for _ in range(4):           # warm up (refiner compile, SOAP preconditioner init)
