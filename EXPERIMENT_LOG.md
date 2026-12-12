@@ -405,3 +405,32 @@ End to end, compiled max-autotune, ready c0 (local Ada; time is relative, ms/fra
 0.76 dB better. Needs confirming on the RTX PRO 6000 (cluster env down, §8).
 Next: int8 dot variants of the dec / DwMlp kernels (free in quality; most useful for the wider §8 decoders, where
 the MLP dots dominate); the §8 training runs once cluster has a python env.
+
+## §8 results (2026-12-10; cluster array 2123115, RTX PRO 6000; runs/explore08, mirrored to /work/GROUP/nika_bitnodes/results)
+Env: the scratch nika_well env was wiped (maintenance); new env /work/GROUP/nika_bitnodes/env (miniforge module,
+torch 2.7.1+cu128, triton 3.3.1). All 24 runs completed. PSNR (dB), 240 epochs = mean of seeds 1, 2 (c0 seed spread 0.13 ready):
+
+| arm | train s/epoch | ready e240 | jockey e240 | ready e480 | jockey e480 |
+|---|---|---|---|---|---|
+| c0 (R0) | 7.26 | 29.26 | 34.62 | 29.86 | 35.42 |
+| h96 | 8.62 (+19%) | 29.65 | 34.73 | | |
+| o96 | 8.97 (+24%) | 29.45 | 34.77 | | |
+| r2 | 8.40 (+16%) | 29.47 | 34.88 | | |
+| big | 11.53 (+59%) | 29.84 | 35.02 | 30.53 | 35.76 |
+
+**Epoch-matched is the wrong axis**: the bigger arms train slower. Time-matched against c0 interpolated log-linearly
+in training minutes (c0: +0.60 dB/doubling ready, +0.79 jockey; only two c0 points, so rough):
+
+| arm | ready Δ | jockey Δ |
+|---|---|---|
+| h96 | +0.24 | -0.09 |
+| o96 | +0.01 | -0.09 |
+| r2 | +0.08 | +0.08 |
+| big | +0.17 | -0.13 |
+| big e480 (extrapolated c0) | +0.27 | -0.18 |
+
+Most of the epoch-matched gain is training time. Only h96 on ready (and maybe r2) survives -> measured directly in §11.
+
+## §11 plan (2026-12-12): PSNR / training-time frontier (src/explore11.py; cluster array 2150711)
+fit.py --time_budget (schedule on elapsed training time, eval excluded), param-matched arms c0/h96/r2/big,
+budgets 15/30/60 min x seeds 1,2 (+120 min seed 1 for c0, big), ready + jockey, 52 runs.
