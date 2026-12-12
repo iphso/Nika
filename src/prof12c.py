@@ -20,7 +20,7 @@ def main():
     print(torch.cuda.get_device_name(), torch.__version__, flush=True)
     for arm in arms:
         res = {}
-        for var in ("eager", "fused", "fused_ops"):
+        for var in ("eager", "fused"):
             torch.manual_seed(0)
             m, opt = build(arm)
             if var == "eager":

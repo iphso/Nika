@@ -434,3 +434,50 @@ Most of the epoch-matched gain is training time. Only h96 on ready (and maybe r2
 ## §11 plan (2026-12-12): PSNR / training-time frontier (src/explore11.py; cluster array 2150711)
 fit.py --time_budget (schedule on elapsed training time, eval excluded), param-matched arms c0/h96/r2/big,
 budgets 15/30/60 min x seeds 1,2 (+120 min seed 1 for c0, big), ready + jockey, 52 runs.
+
+## §12 Training kernels: where a training step goes, and fused fwd+bwd (2026-12-12; cluster RTX PRO 6000; src/prof12*.py, fusedbw.py, bench12*.py, test12*.py)
+The frontier that matters is PSNR vs *training* time (user, 2026-12-12), so the target is train s/epoch.
+**Profile** (prof12, replayed fit.py step: 16 random frames split by segment, eager, logmse, SOAP; parts timed fwd+bwd on
+their real inputs; parts sum to the measured step within 1%). c0 step 186 ms = 7.09 s/epoch (measured runs: 7.26):
+
+| part (c0) | ms/step | share |
+|---|---|---|
+| upres + refiner | 91 | 49% |
+| ConvOperators (2) | 47 | 25% |
+| SOAP step | 34 | 18% |
+| heads + GroupNorm | 14 | 8% |
+
+The bigger arms' extra cost is entirely in upres/refiner/operators (h96 upres 125 ms, big ops 88 ms).
+**torch.compile** of the decoder parts (the complex-Tucker view breaks Inductor on the whole block): x1.08-1.13 at the
+same math (grads match to 2e-5), x1.25-1.36 with bf16 autocast. Inductor does not fuse convolutions -> hand kernels.
+
+**Fused ConvNeXt fwd+bwd** (fusedbw._CNXFn; fwd saves x, xhat, rstd only; b1 = MLP backward per hidden chunk with
+weight grads in registers over a persistent tile loop, b2 = LN backward + dw grad, b3 = dw^T + residual). Grads vs fp64
+at tf32 level (1.5e-3; eager tf32 4.5e-4) at C 48/64/96. One block fwd+bwd, 5 x 270 x 480:
+
+| C | eager | compiled | fused |
+|---|---|---|---|
+| 48 | 14.8 ms | 11.9 | **4.48** (tuned) |
+| 64 | 16.7 | 15.5 | 8.7 (v2 untuned) |
+| 96 | 23.9 | 23.9 | 28.5 (loses) |
+
+v1 used fp32 atomics for the chunk-summed activation grad: 19 ms in b1 alone. v3 (no partial buffers, recompute in
+registers) is correct but slower at C 48 (5.6) and no better at C 96 (30). At C 96 (CP 128) shared memory allows only
+tiny tf32 tiles (BM 32, hc 16-32) and the MLP GEMMs dominate -> cuBLAS wins. Needs bf16 MMA operands (precision change).
+**Fused ConvOperator** (DwMlp fwd+bwd): correct (tf32 level) but slower than eager (7.6 vs 6.3 ms per op, tuned):
+eager is already near bandwidth at 48 channels and the fused forward is poor. Not used yet.
+
+**Full training step** (prof12c; fused ConvNeXt where C <= 64 + RefinedUpres as PS(z + R(z)), refiner fp32/tf32
+instead of bf16; every parameter grad vs eager: median 1e-3, worst 6e-3 = the refiner's bf16 in eager):
+
+| arm | eager s/epoch | fused s/epoch | speedup |
+|---|---|---|---|
+| c0 | 7.05 | **4.99** | x1.41 |
+| h96 | 8.39 | 7.93 | x1.06 (C 96 decoder stays eager) |
+| r2 | 8.27 | **5.72** | x1.44 |
+| big | 11.37 | 10.10 | x1.12 |
+
+**§11 re-plotted on the fused time axis** (same runs, minutes = epochs x fused s/epoch; delta vs c0 interpolated
+log-linearly between its 15/30/60-min budgets; 44/52 runs done): stock gets 1.41x faster, so h96 and big *lose*
+(ready -0.1..-0.5, jockey -0.4..-0.85 dB) and r2 ~ ties (+-0.1). Bigger decoders only pay off if their wide blocks get
+kernels too. Remaining c0 fused step (131 ms): operators 47, SOAP 34, upres ~36, heads 14.

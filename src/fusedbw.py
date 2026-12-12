@@ -325,7 +325,8 @@ def swap_train(model, tiles=CNXTiles, upres=True):
     from nika import ConvNeXtBlock
     n = 0
     for mod in model.modules():
-        if isinstance(mod, ConvNeXtBlock) and not hasattr(mod, "_tiles"):
+        if isinstance(mod, ConvNeXtBlock) and not hasattr(mod, "_tiles") \
+                and mod.dw_conv.weight.shape[0] <= 64:     # §12: CP 128 (C 96) tf32 tiles lose to cuBLAS; eager
             object.__setattr__(mod, "_tiles", tiles)
             mod.forward = types.MethodType(_cnx_forward, mod)
             n += 1
