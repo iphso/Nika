@@ -1,7 +1,8 @@
 """Train R0 (nika-well fit.py, unmodified) with some of its operators replaced.
 
   python bitrun.py --bit '<json>' [--bit_lr_mult 1] [--bit_tau 1] [--bit_opgrad hard] [--bit_surrogate brs]
-                   <every fit.py argument>
+                   [--fused] <every fit.py argument>
+--fused: train with the §12/§13 fused Triton kernels (fusedbw.swap_train + fusedop.swap_train_ops).
 
 --bit json: {"<site>": {"type": <replacement>, ...kwargs}, ...}
   sites:  dec_dw  every segment decoder's ConvNeXt 7x7 depthwise conv (48 ch)
@@ -174,9 +175,12 @@ def main():
     nocomp = "--nocompile_ref" in argv
     if nocomp:
         argv.remove("--nocompile_ref")
+    fused = "--fused" in argv              # §13: fused ConvNeXt / RefinedUpres / ConvOperator training kernels
+    if fused:
+        argv.remove("--fused")
     out = argv[argv.index("--out") + 1]
     STATE["cfg"] = {"bit": bit, "lr_mult": lr_mult, "select": dict(select.CFG), "surrogate": dict(intops.SURROGATE),
-                    "nocompile_ref": bool(nocomp or bit)}
+                    "nocompile_ref": bool(nocomp or bit), "fused": fused}
 
     orig_build = fit.build_model
 
@@ -188,6 +192,10 @@ def main():
         m = orig_build(cfg_name, H, W, T, C, device, overrides)
         STATE["sites"] = apply_bits(m, bit, device)
         STATE["model"] = m
+        if fused:
+            import fusedbw
+            import fusedop
+            print("bitrun: fused kernels", fusedbw.swap_train(m), fusedop.swap_train_ops(m), flush=True)
         n_bit = sum(p.numel() for p in bit_params(m))
         print("bitrun:", json.dumps({k: len(v) for k, v in STATE["sites"].items()}), f"bit params {n_bit}",
               f"total {sum(p.numel() for p in m.parameters())}", flush=True)

@@ -6,7 +6,7 @@ forward and forward+backward, on the exact inputs it saw in the real step (captu
   heads (real_tucker, grid_features, complex_tucker), groupnorm, forward/backward operators, upres
   (incl. the shared refiner), and the optimizer step. Sum of parts vs the measured full step = coverage.
 
-  python prof12.py [arm ...]      (default c0 h96 r2 big; cluster: sbatch cluster/job.sbatch prof12.py)
+  python prof12.py [arm ...] [--fused]     (default c0 h96 r2 big; cluster: sbatch cluster/job.sbatch prof12.py)
 """
 import json
 import math
@@ -18,6 +18,8 @@ import torch.nn.functional as F
 
 import common
 from common import cuda_time
+
+ARGS, sys.argv = sys.argv[1:], sys.argv[:1]     # explore08 parses argv at import
 from explore08 import match, n_params, overrides
 from soap import SOAP
 
@@ -110,11 +112,14 @@ def part_times(m, got):
 
 
 def main():
-    arms = sys.argv[1:] or ["c0", "h96", "r2", "big"]
+    arms = [a for a in ARGS if a[0] != "-"] or ["c0", "h96", "r2", "big"]
     print(torch.cuda.get_device_name(), torch.__version__, flush=True)
     for arm in arms:
         torch.manual_seed(0)
         m, opt = build(arm)
+        if "--fused" in ARGS:                       # §13: fused ConvNeXt / RefinedUpres / ConvOperator kernels
+            import fusedbw, fusedop
+            print("   fused:", fusedbw.swap_train(m), fusedop.swap_train_ops(m), flush=True)
         gen = torch.Generator(device=dev).manual_seed(0)
         step = step_fn(m, opt, gen)
         for _ in range(4):           # warm up (refiner compile, SOAP preconditioner init)

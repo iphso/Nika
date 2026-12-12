@@ -481,3 +481,53 @@ instead of bf16; every parameter grad vs eager: median 1e-3, worst 6e-3 = the re
 log-linearly between its 15/30/60-min budgets; 44/52 runs done): stock gets 1.41x faster, so h96 and big *lose*
 (ready -0.1..-0.5, jockey -0.4..-0.85 dB) and r2 ~ ties (+-0.1). Bigger decoders only pay off if their wide blocks get
 kernels too. Remaining c0 fused step (131 ms): operators 47, SOAP 34, upres ~36, heads 14.
+
+## §13 Stock-size training kernels, round 2 (2026-12-12; cluster RTX PRO 6000; src/fusedop.py, fusedbw.py v4, bench13*.py, test13.py, diag13*.py, explore13.py)
+
+Decision (user): drop the bigger decoders; make c0's forward + backward as fast as possible.
+
+**Whole-ConvOperator training op** (fusedop._OpFn, 24 -> 48 -> 12; replaces §12's DwMlp). Forward 3 kernels
+(x -> g1 = gelu(W0 x); g1 -> mod (dw3, GELU, 1x1, FiLM); mod -> out), saves x, g1, mod; backward 3 kernels
+(D: tail grads -> gd2; E: gmod = dw2^T gd2 on the fly, recompute head, FiLM grads per sample -> gd1;
+F: gg1 = dw1^T gd1 -> gx, W0 / dw1 grads). All persistent, per-program weight-grad partials. Grads vs fp64 at tf32
+level (1-3e-3; eager tf32 1e-6, cuDNN does these small convs in fp32), full model c0 vs eager median 1.2e-3.
+
+| one op fwd+bwd, 5 x 270 x 480 | ms |
+|---|---|
+| eager | 6.31 |
+| first design (1x1 recomputed at each of the 9 dw taps; g1 never stored) | 11.9 |
+| store g1, persistent, layout fences, runtime tap loops | 3.2 |
+| + 8 programs / SM (tuned) | **2.63** (x2.4) |
+
+What mattered (general Triton lessons, also apply to fusedbw):
+* **Layout propagation spills.** A `tl.dot` whose operand is computed by an unrolled 9-tap dw loop makes Triton pull
+  the mma operand layout back into the loop; ptxas then uses ~40 registers and a 4 KB/thread stack (800-1000
+  "spills", no local arrays in the PTX). An opaque, non-pure `inline_asm_elementwise` identity (`_fence`) before /
+  after such dots removes it (0 spills); a pure one does not.
+* **Unrolled tap loops** hoist all 9 shifted loads (9 live [BM, 64] tiles). A runtime trip count
+  (`tl.range(0, NK, loop_unroll_factor=1)`, NK passed from the host) bounds it.
+* Persistent > one tile per program by 2-4x for these small kernels; tf32x3 does not fit shared memory in the head
+  backward and is slower elsewhere.
+* Remaining op cost is the head backward (E 1.26, F 0.62 ms of 2.63): the per-tap cross-warp reductions for the dw
+  weight grads (~0.27 ms each; 1-2 warp programs to keep them in-warp were 1.5-5x slower).
+
+**ConvNeXt dw7 weight grad** (the 49 per-tap reductions in b2, 1.1 of 4.35 ms at C 48): (a) separate kernel, dy outer,
+7 dx accumulators in registers (49 reductions per program, not per tile): slower, 7 passes over ga and x are
+bandwidth bound; (b) 1-2 warp b2: 1.52 -> 1.25 ms only; (c) v4 backward (bP: gxn over all hidden chunks in registers
+-> LN backward -> ga, no chunk buffers; b1 weight grads only; b3p: gx and dw grad from the same 49 tap loads):
+correct, but slower (C 48 5.1 vs 4.35 ms, C 64 6.3 vs 5.4): the extra dot recompute costs more than the chunk
+buffers. v2 stays the default (CNXTiles4 / dwg kept as opt-in, documented slower).
+
+**Full c0 training step** (prof12c / prof12 --fused; cluster job 2153785, 2153806):
+
+| | step | fwd+bwd | optimizer | s/epoch |
+|---|---|---|---|---|
+| eager | 186.3 ms | 154.9 | 31.4 | 7.08 |
+| §12 fused ConvNeXt + upres rewrite | 131.6 | 101.5 | 30.1 | 5.00 |
+| §13 + fused ConvOperator | **109.5** | **79.4** | 30.1 | **4.16** (x1.70) |
+
+Fused c0 step by part (110 ms): upres + refiner 43.9 (40%; the two ConvNeXt blocks ~31, the four 1x1 convs + add +
+pixel shuffle ~13), SOAP 34.5 (31%), operators 16.8, heads 9.3, GroupNorm 3.2.
+
+**Frontier check** (explore13.py, bitrun --fused): c0 with the fused kernels at §11's budgets / seeds / videos
+(15, 30, 60 x seeds 1, 2 + 120 s1; ready, jockey), directly comparable with §11's eager c0.
