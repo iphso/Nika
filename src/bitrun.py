@@ -157,6 +157,30 @@ class BitSOAP(SOAP):
 STATE = {}
 
 
+def wrap_eval_paper_psnr():
+    """§15: add the camera-ready benchmark's PSNR (nb_hook.frame_psnr: per frame, pred clamped to [0, 1], peak 1,
+    mean over frames) to every fit.evaluate summary as 'psnr_frame', computed on the same decoded batches (no extra
+    decode). Valid for frame-dir videos, which fit loads in [0, 1]."""
+    orig = fit.evaluate
+
+    def ev(decode, vid_z, mean, std, names, bs=8, px=None):
+        fr = []
+        sd, mu = std[None, :, None, None], mean[None, :, None, None]
+
+        def dec(idx):
+            p = decode(idx)
+            pr = (p.float() * sd + mu).clamp(0, 1)
+            g = vid_z[idx] * sd + mu
+            fr.append((10 * torch.log10(1.0 / (pr - g).pow(2).flatten(1).mean(1).clamp_min(1e-10))).cpu())
+            return p
+        m, pred = orig(dec, vid_z, mean, std, names, bs=bs, px=px)
+        f = torch.cat(fr)
+        m["summary"]["psnr_frame"] = float(f.mean())
+        m["summary"]["psnr_frame_min"] = float(f.min())
+        return m, pred
+    fit.evaluate = ev
+
+
 def main():
     argv = sys.argv[1:]
 
@@ -216,6 +240,7 @@ def main():
             gs.append({"params": bl, "lr": lr, "max_precond_dim": 0, "lr_mult": lr_mult})
         return BitSOAP(gs, lr=lr)
     fit.SOAP = soap_factory
+    wrap_eval_paper_psnr()
 
     sys.argv = [sys.argv[0]] + argv
     fit.main()
