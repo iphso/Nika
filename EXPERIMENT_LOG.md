@@ -608,7 +608,7 @@ PSNR (dB) mean over 7 videos at training minutes:
 | c0 eager | 32.00 | 33.11 | 33.79 | 34.24 | 34.54 | 34.67 | 7.26 |
 | c0 fused | **32.98** | **33.77** | **34.27** | **34.66** | **34.93** | **35.05** | 3.81 |
 
-* c0 fused beats the paper on every video at every mark; +0.60 dB at 30 min (per video +0.12 honey .. +0.95 jockey),
+* c0 fused beats the paper on every video at every mark; +0.60 dB at 30 min (per video +0.20 beauty .. +0.95 jockey),
   +1.9 at 5 min. It reaches the paper's 30-min PSNR in 15.3-18.4 min (mean ~17): **~1.7x faster to paper quality.**
 * Split: model/recipe (c0 eager vs paper) +0.22 at 30 min despite 1.44x slower epochs; kernels (fused vs eager) +0.38.
   Eager c0 needs 22-25 min to reach the paper's 30-min PSNR.
