@@ -13,6 +13,9 @@ from explore08 import DATA, overrides
 
 B = "/scratch/USER/nika_bitnodes/runs/explore15"
 VIDEOS = ("ready", "jockey", "beauty", "bosphorus", "honey", "shake", "yacht")
+# the scratch purge emptied these three paper frame dirs; restaged (sha256 == camera-ready manifest) on the volume
+VOL = "/work/GROUP/nika_bitnodes/data/uvg"
+RESTAGED = ("beauty", "honey", "shake")
 
 
 def main():
@@ -20,7 +23,7 @@ def main():
     rows = []
     for arm, extra in (("c0f", ["--fused"]), ("c0e", [])):
         for vid in VIDEOS:
-            args = ["--bit", "{}", *extra, "--file", f"{DATA}/{vid}", "--config", "xs2", "--overrides", json.dumps(o),
+            args = ["--bit", "{}", *extra, "--file", f"{VOL if vid in RESTAGED else DATA}/{vid}", "--config", "xs2", "--overrides", json.dumps(o),
                     "--lr", "0.01", "--frames", "16", "--time_budget", "30", "--eval_frac", "0.05",
                     "--loss", "logmse", "--seed", "1", "--out", f"{B}/{vid}/{arm}_t30_s1"]
             rows.append({"name": f"{vid}/{arm}_t30_s1", "tb": 30, "args": args})

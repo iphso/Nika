@@ -589,3 +589,31 @@ PSNR (dB), seeds 1 / 2:
 Fused reaches eager's 2x-budget PSNR at roughly half the time up to 60 min (ready fused 60 min 30.23 vs eager 120
 min 30.26). The 120-min gain is small (+0.1 dB): c0 is near its plateau there. ready c0f_t60_s1 died at start with
 an uncorrectable ECC error on node node10 (hardware; exclude node07 and node10). Not rerun: --fused now includes §14.
+
+## §15 (2026-12-13) old vs new: training curves against the camera-ready 30-minute runs (cluster arrays 2167906, 2168072, 2168572; src/explore15.py, cmp15.py, plot15.py)
+
+User: compare against the paper's 30-min runs on the training curves; nothing past 30 min.
+Old = camera-ready Nika UVG size 6 (t4_main; 4 segments, 5.73M, no refiner, 32 frames/step, own fitted LR schedule,
+353 epochs = 5.04 s/epoch; one seed; curve = snapshots during one 30-min run; results/paper_uvg6_curves.json).
+New = c0 (R0 + refiner, 5.77M; 16 frames/step, lr 0.01, logmse) under fit.py --time_budget 30, seed 1, all 7 UVG videos,
+fused (c0f, bitrun --fused) and eager (c0e, same recipe). Curve evals every 1.5 training min (mid-schedule, like the
+paper's snapshots). Metric on both sides = the paper's per-frame PSNR (bitrun now logs psnr_frame; fit's own psnr is a
+global per-channel definition ~0.2 dB lower). Check: paper mean at 30 min reproduces its reported 34.45.
+
+PSNR (dB) mean over 7 videos at training minutes:
+
+| | 5 | 10 | 15 | 20 | 25 | 30 | s/epoch |
+|---|---|---|---|---|---|---|---|
+| paper Nika | 31.09 | 32.32 | 33.14 | 33.87 | 34.27 | 34.45 | 5.04 |
+| c0 eager | 32.00 | 33.11 | 33.79 | 34.24 | 34.54 | 34.67 | 7.26 |
+| c0 fused | **32.98** | **33.77** | **34.27** | **34.66** | **34.93** | **35.05** | 3.81 |
+
+* c0 fused beats the paper on every video at every mark; +0.60 dB at 30 min (per video +0.12 honey .. +0.95 jockey),
+  +1.9 at 5 min. It reaches the paper's 30-min PSNR in 15.3-18.4 min (mean ~17): **~1.7x faster to paper quality.**
+* Split: model/recipe (c0 eager vs paper) +0.22 at 30 min despite 1.44x slower epochs; kernels (fused vs eager) +0.38.
+  Eager c0 needs 22-25 min to reach the paper's 30-min PSNR.
+* Per-epoch vs the paper's code the fused kernels are 1.32x faster (3.81 vs 5.04 s/epoch; vs our eager 1.9x).
+* Shake has 300 frames (1.92 s/epoch fused).
+Ops: the scratch purge had emptied nerv_bench/data/uvg/{beauty,honey,shake}; restaged from local HiNeRV/datasets
+(sha256 == camera-ready manifest, 1500/1500) to /work/GROUP/nika_bitnodes/data/uvg. Nodes node01 and node02
+stalled >20 min in frame loading (busy nodes): excluded. Figure results/fig15_curves.png, table results/cmp15.json.
