@@ -1,0 +1,4320 @@
+{
+ "train": {
+  "b1": {
+   "step_ms": 95.90342712402344,
+   "fwd_bwd_ms": 63.28819274902344,
+   "soap_ms": {
+    "median": 35.72898299898952,
+    "min": 27.179908007383347,
+    "max": 99.76394497789443,
+    "mean": 43.17194586037658
+   },
+   "wall_ms": 102.02566484804265,
+   "kernel_ms": 92.56101900000041,
+   "fwd_bwd_kernel_ms": 61.703393000000325,
+   "s_epoch": 3.8769752642256208,
+   "GiB": 5.217001438140869,
+   "launches": 14874.25,
+   "kernels_step": [
+    [
+     10.393064999999986,
+     8.0,
+     "_cnx_b2"
+    ],
+    [
+     8.42927949999999,
+     8.0,
+     "_cnx_b1"
+    ],
+    [
+     6.7267097500000235,
+     21.5,
+     "void geqr2_smem_domino_fast<float, float, 8, 512>(int, int, float*, int, float*, int*, int*)"
+    ],
+    [
+     5.870485250000002,
+     8.0,
+     "_up_fwd"
+    ],
+    [
+     4.6576517499999746,
+     8.0,
+     "_op_e"
+    ],
+    [
+     4.023487750000433,
+     899.0,
+     "void at::native::reduce_kernel<128, 4, at::native::ReduceOp<float, at::native::func_wrapper_t<float, at::native::sum_functor<float, float, float>::operator()(at"
+    ],
+    [
+     3.629138999999989,
+     4.0,
+     "_up_b3r"
+    ],
+    [
+     2.9743139999997243,
+     1762.0,
+     "void cublasLt::splitKreduce_kernel<32, 16, int, float, float, float, float, false, float, float, float, true, false, false>(cublasLt::cublasSplitKParams<float>,"
+    ],
+    [
+     2.8926352499999632,
+     8.0,
+     "_op_f"
+    ],
+    [
+     1.862251750000103,
+     637.0,
+     "void at::native::elementwise_kernel<128, 2, at::native::gpu_kernel_impl_nocast<at::native::direct_copy_kernel_cuda(at::TensorIteratorBase&)::{lambda()#3}::opera"
+    ],
+    [
+     1.758057000000027,
+     8.0,
+     "_op_d"
+    ],
+    [
+     1.513417999999976,
+     4.0,
+     "_up_b3d"
+    ],
+    [
+     1.4909472499999683,
+     76.25,
+     "void geqr2_smem<float, float, 8, 5, 5>(int, int, float*, unsigned long, float*, int)"
+    ],
+    [
+     1.3748332499999794,
+     8.0,
+     "_op_b"
+    ],
+    [
+     1.2731835000001692,
+     1169.0,
+     "void at::native::vectorized_elementwise_kernel<4, at::native::CUDAFunctor_add<float>, std::array<char*, 3ul> >(int, at::native::CUDAFunctor_add<float>, std::arr"
+    ],
+    [
+     1.2270004999999964,
+     4.0,
+     "void at::native::(anonymous namespace)::RowwiseMomentsCUDAKernel<float>(long, float, float const*, float*, float*)"
+    ],
+    [
+     1.1373707499999,
+     398.0,
+     "void cutlass::Kernel2<cutlass_80_tensorop_s1688gemm_64x64_16x6_nt_align1>(cutlass_80_tensorop_s1688gemm_64x64_16x6_nt_align1::Params)"
+    ],
+    [
+     1.0631692499999885,
+     4.0,
+     "_up_g"
+    ],
+    [
+     1.0146645000000092,
+     8.0,
+     "_op_c"
+    ],
+    [
+     1.0058584999999163,
+     346.0,
+     "void cutlass::Kernel2<cutlass_80_tensorop_s1688gemm_64x64_16x6_tt_align1>(cutlass_80_tensorop_s1688gemm_64x64_16x6_tt_align1::Params)"
+    ],
+    [
+     1.0000157499998312,
+     243.75,
+     "void sgemm_largek_lds64<false, false, 5, 5, 4, 4, 4, 32>(float*, float const*, float const*, int, int, int, int, int, int, float const*, float const*, float, fl"
+    ],
+    [
+     0.9856022499999962,
+     43.5,
+     "void geqr2_smem<float, float, 8, 6, 4>(int, int, float*, unsigned long, float*, int)"
+    ],
+    [
+     0.9622835000000409,
+     399.0,
+     "void cutlass::Kernel2<cutlass_80_tensorop_s1688gemm_64x64_16x6_nt_align4>(cutlass_80_tensorop_s1688gemm_64x64_16x6_nt_align4::Params)"
+    ],
+    [
+     0.9344960000003193,
+     219.5,
+     "void sgemm_largek_lds64<true, false, 5, 5, 4, 4, 4, 34>(float*, float const*, float const*, int, int, int, int, int, int, float const*, float const*, float, flo"
+    ],
+    [
+     0.8122087500000018,
+     4.0,
+     "void at::native::elementwise_kernel<128, 2, at::native::gpu_kernel_impl_nocast<at::native::mse_backward_cuda_kernel(at::TensorIterator&, c10::Scalar const&)::{l"
+    ],
+    [
+     0.808198749999773,
+     632.0,
+     "void at::native::vectorized_elementwise_kernel<4, at::native::AUnaryFunctor<float, float, float, at::native::binary_internal::MulFunctor<float> >, std::array<ch"
+    ],
+    [
+     0.8032494999999985,
+     5.75,
+     "void cutlass::Kernel2<cutlass_80_tensorop_c1688gemm_32x64_16x4_nh_align1>(cutlass_80_tensorop_c1688gemm_32x64_16x4_nh_align1::Params)"
+    ],
+    [
+     0.781176499999995,
+     4.0,
+     "void at::native::vectorized_elementwise_kernel<4, at::native::mse_kernel_cuda(at::TensorIteratorBase&)::{lambda()#1}::operator()() const::{lambda()#2}::operator"
+    ],
+    [
+     0.7790482500000251,
+     8.0,
+     "_op_a"
+    ],
+    [
+     0.6443284999999992,
+     6.25,
+     "void cutlass::Kernel2<cutlass_80_tensorop_c1688gemm_32x64_16x4_nn_align1>(cutlass_80_tensorop_c1688gemm_32x64_16x4_nn_align1::Params)"
+    ],
+    [
+     0.6151195000003209,
+     464.0,
+     "void at::native::vectorized_elementwise_kernel<4, at::native::(anonymous namespace)::lerp_scalar_kernel(at::TensorIteratorBase&, c10::Scalar const&)::{lambda()#"
+    ],
+    [
+     0.5884067499999219,
+     388.0,
+     "void gemmk1_kernel<int, float, 256, 5, true, false, false, false, cublasGemvTensorStridedBatched<float const>, cublasGemvTensorStridedBatched<float const>, cubl"
+    ],
+    [
+     0.5790825000000441,
+     288.0,
+     "void cutlass::Kernel2<cutlass_80_tensorop_s1688gemm_64x64_16x6_tt_align4>(cutlass_80_tensorop_s1688gemm_64x64_16x6_tt_align4::Params)"
+    ],
+    [
+     0.565304999999984,
+     6.5,
+     "void cutlass::Kernel2<cutlass_80_tensorop_s1688gemm_128x256_16x3_nn_align1>(cutlass_80_tensorop_s1688gemm_128x256_16x3_nn_align1::Params)"
+    ],
+    [
+     0.5615607500000029,
+     7.0,
+     "void cutlass::Kernel2<cutlass_80_tensorop_s1688gemm_128x256_16x3_tn_align1>(cutlass_80_tensorop_s1688gemm_128x256_16x3_tn_align1::Params)"
+    ],
+    [
+     0.5396805000000109,
+     7.75,
+     "void cutlass::Kernel2<cutlass_80_tensorop_s1688gemm_64x64_32x6_nt_align1>(cutlass_80_tensorop_s1688gemm_64x64_32x6_nt_align1::Params)"
+    ],
+    [
+     0.5215597500000613,
+     43.0,
+     "void at::native::elementwise_kernel<128, 2, at::native::gpu_kernel_impl_nocast<at::native::CUDAFunctor_add<float> >(at::TensorIteratorBase&, at::native::CUDAFun"
+    ],
+    [
+     0.5055262499999953,
+     43.0,
+     "void larft_T_64<float>(int, float*, int, long, float const*, long)"
+    ],
+    [
+     0.47528350000005887,
+     292.0,
+     "void at::native::vectorized_elementwise_kernel<4, at::native::BinaryFunctor<float, float, float, at::native::binary_internal::DivFunctor<float> >, std::array<ch"
+    ],
+    [
+     0.4642174999999743,
+     4.0,
+     "void at::native::(anonymous namespace)::ComputeInternalGradientsCUDAKernel<float>(long, float const*, float const*, at::AccumulateType<float, true>::type*, at::"
+    ],
+    [
+     0.44465349999999537,
+     556.5,
+     "Memset (Device)"
+    ],
+    [
+     0.42940649999983727,
+     397.5,
+     "Memcpy DtoD (Device -> Device)"
+    ],
+    [
+     0.38113674999997554,
+     4.0,
+     "void at::native::elementwise_kernel<128, 2, at::native::gpu_kernel_impl_nocast<at::native::(anonymous namespace)::GroupNormBackwardKernelImplInternal<float>(at:"
+    ],
+    [
+     0.35886549999989803,
+     109.0,
+     "void larft_T_32<float, 1024>(int, float*, int, long, float const*, long)"
+    ],
+    [
+     0.3552882499998575,
+     260.0,
+     "void at::native::vectorized_elementwise_kernel<4, at::native::FillFunctor<float>, std::array<char*, 1ul> >(int, at::native::FillFunctor<float>, std::array<char*"
+    ],
+    [
+     0.33778600000003817,
+     288.0,
+     "void at::native::vectorized_elementwise_kernel<4, at::native::sqrt_kernel_cuda(at::TensorIteratorBase&)::{lambda()#2}::operator()() const::{lambda()#2}::operato"
+    ],
+    [
+     0.3121280000000072,
+     6.25,
+     "void cutlass::Kernel2<cutlass_80_tensorop_s1688gemm_64x256_16x4_tn_align4>(cutlass_80_tensorop_s1688gemm_64x256_16x4_tn_align4::Params)"
+    ],
+    [
+     0.30807725000002667,
+     316.0,
+     "void at::native::vectorized_elementwise_kernel<4, at::native::CUDAFunctorOnSelf_add<float>, std::array<char*, 2ul> >(int, at::native::CUDAFunctorOnSelf_add<floa"
+    ],
+    [
+     0.30687425000006624,
+     25.75,
+     "void larft_T_64_batch<float>(int, float*, int, long, float const*, long)"
+    ],
+    [
+     0.3065089999999445,
+     140.0,
+     "void cutlass::Kernel2<cutlass_80_tensorop_s1688gemm_64x64_16x6_tn_align4>(cutlass_80_tensorop_s1688gemm_64x64_16x6_tn_align4::Params)"
+    ],
+    [
+     0.30443874999995024,
+     24.25,
+     "void cutlass::Kernel2<cutlass_80_tensorop_s1688gemm_128x128_32x3_nt_align1>(cutlass_80_tensorop_s1688gemm_128x128_32x3_nt_align1::Params)"
+    ],
+    [
+     0.29753625000005196,
+     24.0,
+     "void cutlass::Kernel2<cutlass_80_tensorop_s1688gemm_128x128_32x3_tt_align1>(cutlass_80_tensorop_s1688gemm_128x128_32x3_tt_align1::Params)"
+    ],
+    [
+     0.2940067499999046,
+     48.0,
+     "void at::native::reduce_kernel<512, 1, at::native::ReduceOp<float, at::native::func_wrapper_t<float, at::native::sum_functor<float, float, float>::operator()(at"
+    ],
+    [
+     0.28478499999985796,
+     341.75,
+     "void scal_kernel<float, float, 1, true, 6, 5, 5, 3>(cublasTransposeParams<float>, float const*, float*, float const*)"
+    ],
+    [
+     0.27927100000004973,
+     112.0,
+     "void at::native::index_elementwise_kernel<128, 4, at::native::gpu_index_kernel<at::native::index_kernel_impl<at::native::OpaqueType<4> >(at::TensorIteratorBase&"
+    ],
+    [
+     0.27892050000001883,
+     4.0,
+     "void at::native::reduce_kernel<512, 1, at::native::ReduceOp<float, at::native::MeanOps<float, float, float, float>, unsigned int, float, 4, 4> >(at::native::Red"
+    ],
+    [
+     0.26489849999985743,
+     272.0,
+     "void at::native::vectorized_elementwise_kernel<4, at::native::(anonymous namespace)::pow_tensor_scalar_kernel_impl<float, float>(at::TensorIteratorBase&, float)"
+    ],
+    [
+     0.25920725000007677,
+     44.0,
+     "void at::native::vectorized_elementwise_kernel<2, at::native::conj_kernel_cuda(at::TensorIteratorBase&)::{lambda()#2}::operator()() const::{lambda()#12}::operat"
+    ],
+    [
+     0.2582562500000522,
+     45.25,
+     "void cutlass::Kernel2<cutlass_80_tensorop_s1688gemm_64x64_16x6_nn_align1>(cutlass_80_tensorop_s1688gemm_64x64_16x6_nn_align1::Params)"
+    ],
+    [
+     0.24600000000006184,
+     16.0,
+     "void cutlass::Kernel2<cutlass_80_tensorop_s1688gemm_128x256_16x3_nt_align1>(cutlass_80_tensorop_s1688gemm_128x256_16x3_nt_align1::Params)"
+    ],
+    [
+     0.24167225000001052,
+     16.0,
+     "void cutlass::Kernel2<cutlass_80_tensorop_s1688gemm_128x256_16x3_tt_align1>(cutlass_80_tensorop_s1688gemm_128x256_16x3_tt_align1::Params)"
+    ],
+    [
+     0.24059225000008258,
+     64.5,
+     "void cutlass::Kernel2<cutlass_80_tensorop_s1688gemm_64x64_16x6_tn_align1>(cutlass_80_tensorop_s1688gemm_64x64_16x6_tn_align1::Params)"
+    ],
+    [
+     0.23618475000001718,
+     64.0,
+     "void at::native::elementwise_kernel<128, 4, at::native::gpu_kernel_impl<at::native::BinaryFunctor<c10::complex<float>, c10::complex<float>, c10::complex<float>,"
+    ],
+    [
+     0.22987199999999233,
+     4.0,
+     "void at::native::elementwise_kernel<128, 2, at::native::gpu_kernel_impl_nocast<at::native::(anonymous namespace)::GroupNormKernelImplInternal<float>(at::Tensor "
+    ],
+    [
+     0.22925524999985464,
+     105.0,
+     "void cutlass::Kernel2<cutlass_80_tensorop_s1688gemm_64x64_16x6_nn_align4>(cutlass_80_tensorop_s1688gemm_64x64_16x6_nn_align4::Params)"
+    ],
+    [
+     0.22216874999999708,
+     18.0,
+     "void geqr2_smem<float, float, 8, 7, 3>(int, int, float*, unsigned long, float*, int)"
+    ],
+    [
+     0.21156674999997996,
+     132.5,
+     "std::enable_if<!(false), void>::type internal::gemvx::kernel<int, int, float, float, float, float, false, true, false, false, 7, false, cublasGemvParamsEx<int, "
+    ],
+    [
+     0.20695550000025834,
+     264.0,
+     "copy_info_kernel(int, int*)"
+    ],
+    [
+     0.19281524999996486,
+     16.0,
+     "void at::native::vectorized_elementwise_kernel<2, at::native::BinaryFunctor<c10::complex<float>, c10::complex<float>, c10::complex<float>, at::native::binary_in"
+    ],
+    [
+     0.19143050000000586,
+     56.0,
+     "void cutlass::Kernel2<cutlass_80_tensorop_s1688gemm_64x64_32x6_tt_align4>(cutlass_80_tensorop_s1688gemm_64x64_32x6_tt_align4::Params)"
+    ],
+    [
+     0.18832825000002776,
+     56.0,
+     "void cutlass::Kernel2<cutlass_80_tensorop_s1688gemm_64x64_32x6_nt_align4>(cutlass_80_tensorop_s1688gemm_64x64_32x6_nt_align4::Params)"
+    ],
+    [
+     0.18643175000007728,
+     139.0,
+     "void at::native::elementwise_kernel<128, 2, at::native::gpu_kernel_impl_nocast<at::native::BinaryFunctor<float, float, float, at::native::binary_internal::MulFu"
+    ],
+    [
+     0.17095949999992444,
+     11.75,
+     "void at::native::radixSortKVInPlace<-2, -1, 32, 32, float, long, unsigned int>(at::cuda::detail::TensorInfo<float, unsigned int>, unsigned int, unsigned int, un"
+    ],
+    [
+     0.17027999999999746,
+     4.75,
+     "void cutlass::Kernel2<cutlass_80_tensorop_s1688gemm_64x256_16x4_nn_align4>(cutlass_80_tensorop_s1688gemm_64x256_16x4_nn_align4::Params)"
+    ],
+    [
+     0.16721400000015274,
+     121.5,
+     "void scal_kernel<float, float, 1, false, 6, 5, 5, 3>(cublasTransposeParams<float>, float const*, float*, float const*)"
+    ],
+    [
+     0.16375200000000018,
+     8.0,
+     "void regular_fft<270u, EPT<9u, 10u>, 8u, 4u, (padding_t)6, (twiddle_t)0, (loadstore_modifier_t)2, (layout_t)1, unsigned int, float, HostConfigPlaceholder>(kerne"
+    ],
+    [
+     0.15496000000013738,
+     34.75,
+     "void at::native::radixSortKVInPlace<-2, -1, 32, 4, float, long, unsigned int>(at::cuda::detail::TensorInfo<float, unsigned int>, unsigned int, unsigned int, uns"
+    ],
+    [
+     0.14481549999998242,
+     88.0,
+     "void at::native::triu_tril_kernel<float, int, true, 2, false>(at::cuda::detail::TensorInfo<float, int>, at::cuda::detail::TensorInfo<float const, int>, long, lo"
+    ],
+    [
+     0.1434857499999489,
+     176.0,
+     "void at::native::vectorized_elementwise_kernel<4, at::native::FillFunctor<int>, std::array<char*, 1ul> >(int, at::native::FillFunctor<int>, std::array<char*, 1u"
+    ],
+    [
+     0.13776799999982542,
+     34.75,
+     "void cutlass::Kernel2<cutlass_80_simt_sgemm_128x32_8x5_nn_align1>(cutlass_80_simt_sgemm_128x32_8x5_nn_align1::Params)"
+    ]
+   ],
+   "kernels_fwd_bwd": [
+    [
+     10.423662500000015,
+     8.0,
+     "_cnx_b2"
+    ],
+    [
+     8.489124749999998,
+     8.0,
+     "_cnx_b1"
+    ],
+    [
+     5.931354750000001,
+     8.0,
+     "_up_fwd"
+    ],
+    [
+     4.673906250000007,
+     8.0,
+     "_op_e"
+    ],
+    [
+     3.6434582499999917,
+     4.0,
+     "_up_b3r"
+    ],
+    [
+     2.9050897499999873,
+     8.0,
+     "_op_f"
+    ],
+    [
+     2.8352772500000296,
+     220.0,
+     "void at::native::reduce_kernel<128, 4, at::native::ReduceOp<float, at::native::func_wrapper_t<float, at::native::sum_functor<float, float, float>::operator()(at"
+    ],
+    [
+     1.761497500000006,
+     8.0,
+     "_op_d"
+    ],
+    [
+     1.5260447500000884,
+     393.0,
+     "void at::native::elementwise_kernel<128, 2, at::native::gpu_kernel_impl_nocast<at::native::direct_copy_kernel_cuda(at::TensorIteratorBase&)::{lambda()#3}::opera"
+    ],
+    [
+     1.5083925000000071,
+     4.0,
+     "_up_b3d"
+    ],
+    [
+     1.375105499999989,
+     8.0,
+     "_op_b"
+    ],
+    [
+     1.2398089999999988,
+     4.0,
+     "void at::native::(anonymous namespace)::RowwiseMomentsCUDAKernel<float>(long, float, float const*, float*, float*)"
+    ],
+    [
+     1.109688749999987,
+     5.75,
+     "void cutlass::Kernel2<cutlass_80_tensorop_c1688gemm_32x64_16x4_nh_align1>(cutlass_80_tensorop_c1688gemm_32x64_16x4_nh_align1::Params)"
+    ],
+    [
+     1.0685365000000193,
+     4.0,
+     "_up_g"
+    ],
+    [
+     1.0120487500000022,
+     8.0,
+     "_op_c"
+    ],
+    [
+     0.8213692499999838,
+     4.0,
+     "void at::native::elementwise_kernel<128, 2, at::native::gpu_kernel_impl_nocast<at::native::mse_backward_cuda_kernel(at::TensorIterator&, c10::Scalar const&)::{l"
+    ],
+    [
+     0.7823202500000116,
+     8.0,
+     "_op_a"
+    ],
+    [
+     0.780088499999984,
+     4.0,
+     "void at::native::vectorized_elementwise_kernel<4, at::native::mse_kernel_cuda(at::TensorIteratorBase&)::{lambda()#1}::operator()() const::{lambda()#2}::operator"
+    ],
+    [
+     0.6426245000000086,
+     5.75,
+     "void cutlass::Kernel2<cutlass_80_tensorop_c1688gemm_32x64_16x4_nn_align1>(cutlass_80_tensorop_c1688gemm_32x64_16x4_nn_align1::Params)"
+    ],
+    [
+     0.6098242499999698,
+     8.0,
+     "void cutlass::Kernel2<cutlass_80_tensorop_s1688gemm_128x256_16x3_tn_align1>(cutlass_80_tensorop_s1688gemm_128x256_16x3_tn_align1::Params)"
+    ],
+    [
+     0.6088479999999863,
+     7.0,
+     "void cutlass::Kernel2<cutlass_80_tensorop_s1688gemm_128x256_16x3_nn_align1>(cutlass_80_tensorop_s1688gemm_128x256_16x3_nn_align1::Params)"
+    ],
+    [
+     0.5441844999999975,
+     8.0,
+     "void cutlass::Kernel2<cutlass_80_tensorop_s1688gemm_64x64_32x6_nt_align1>(cutlass_80_tensorop_s1688gemm_64x64_32x6_nt_align1::Params)"
+    ],
+    [
+     0.5318517500000395,
+     43.0,
+     "void at::native::elementwise_kernel<128, 2, at::native::gpu_kernel_impl_nocast<at::native::CUDAFunctor_add<float> >(at::TensorIteratorBase&, at::native::CUDAFun"
+    ],
+    [
+     0.4614797499999877,
+     4.0,
+     "void at::native::(anonymous namespace)::ComputeInternalGradientsCUDAKernel<float>(long, float const*, float const*, at::AccumulateType<float, true>::type*, at::"
+    ],
+    [
+     0.37740050000000064,
+     4.0,
+     "void at::native::elementwise_kernel<128, 2, at::native::gpu_kernel_impl_nocast<at::native::(anonymous namespace)::GroupNormBackwardKernelImplInternal<float>(at:"
+    ],
+    [
+     0.35219024999992987,
+     260.0,
+     "void at::native::vectorized_elementwise_kernel<4, at::native::FillFunctor<float>, std::array<char*, 1ul> >(int, at::native::FillFunctor<float>, std::array<char*"
+    ],
+    [
+     0.32664850000000545,
+     6.5,
+     "void cutlass::Kernel2<cutlass_80_tensorop_s1688gemm_64x256_16x4_tn_align4>(cutlass_80_tensorop_s1688gemm_64x256_16x4_tn_align4::Params)"
+    ],
+    [
+     0.293886249999991,
+     48.0,
+     "void at::native::reduce_kernel<512, 1, at::native::ReduceOp<float, at::native::func_wrapper_t<float, at::native::sum_functor<float, float, float>::operator()(at"
+    ],
+    [
+     0.2814722500000278,
+     4.0,
+     "void at::native::reduce_kernel<512, 1, at::native::ReduceOp<float, at::native::MeanOps<float, float, float, float>, unsigned int, float, 4, 4> >(at::native::Red"
+    ],
+    [
+     0.2556717499999863,
+     44.0,
+     "void at::native::vectorized_elementwise_kernel<2, at::native::conj_kernel_cuda(at::TensorIteratorBase&)::{lambda()#2}::operator()() const::{lambda()#12}::operat"
+    ],
+    [
+     0.23732725000000254,
+     64.0,
+     "void at::native::elementwise_kernel<128, 4, at::native::gpu_kernel_impl<at::native::BinaryFunctor<c10::complex<float>, c10::complex<float>, c10::complex<float>,"
+    ],
+    [
+     0.2350799999999299,
+     20.0,
+     "void cutlass::Kernel2<cutlass_80_tensorop_s1688gemm_64x64_16x6_nt_align4>(cutlass_80_tensorop_s1688gemm_64x64_16x6_nt_align4::Params)"
+    ],
+    [
+     0.22956800000001465,
+     4.0,
+     "void at::native::elementwise_kernel<128, 2, at::native::gpu_kernel_impl_nocast<at::native::(anonymous namespace)::GroupNormKernelImplInternal<float>(at::Tensor "
+    ],
+    [
+     0.18727800000005357,
+     140.0,
+     "void at::native::elementwise_kernel<128, 2, at::native::gpu_kernel_impl_nocast<at::native::BinaryFunctor<float, float, float, at::native::binary_internal::MulFu"
+    ],
+    [
+     0.18651999999999122,
+     16.0,
+     "void at::native::vectorized_elementwise_kernel<2, at::native::BinaryFunctor<c10::complex<float>, c10::complex<float>, c10::complex<float>, at::native::binary_in"
+    ],
+    [
+     0.1711762500000009,
+     4.75,
+     "void cutlass::Kernel2<cutlass_80_tensorop_s1688gemm_64x256_16x4_nn_align4>(cutlass_80_tensorop_s1688gemm_64x256_16x4_nn_align4::Params)"
+    ],
+    [
+     0.16398400000000038,
+     8.0,
+     "void regular_fft<270u, EPT<9u, 10u>, 8u, 4u, (padding_t)6, (twiddle_t)0, (loadstore_modifier_t)2, (layout_t)1, unsigned int, float, HostConfigPlaceholder>(kerne"
+    ],
+    [
+     0.15493499999994959,
+     96.0,
+     "Memcpy DtoD (Device -> Device)"
+    ],
+    [
+     0.14096799999999665,
+     4.0,
+     "void at::native::(anonymous namespace)::CatArrayBatchedCopy<at::native::(anonymous namespace)::OpaqueType<4u>, unsigned int, 4, 64, 64>(at::native::(anonymous n"
+    ],
+    [
+     0.1257282500000465,
+     57.5,
+     "void cublasLt::splitKreduce_kernel<32, 16, int, float, float, float, float, false, float, float, float, true, false, false>(cublasLt::cublasSplitKParams<float>,"
+    ],
+    [
+     0.1215277500000418,
+     88.0,
+     "void at::native::vectorized_elementwise_kernel<4, at::native::AUnaryFunctor<float, float, float, at::native::binary_internal::MulFunctor<float> >, std::array<ch"
+    ],
+    [
+     0.11541474999998058,
+     80.0,
+     "void at::native::elementwise_kernel<128, 2, at::native::gpu_kernel_impl_nocast<at::native::BinaryFunctor<float, float, float, at::native::binary_internal::DivFu"
+    ],
+    [
+     0.11411224999999013,
+     24.0,
+     "void at_cuda_detail::cub::DeviceRadixSortSingleTileKernel<at_cuda_detail::cub::DeviceRadixSortPolicy<long, at::cuda::cub::detail::OpaqueType<8>, unsigned long l"
+    ],
+    [
+     0.11183300000000049,
+     12.0,
+     "void at::native::reduce_kernel<256, 2, at::native::ReduceOp<float, at::native::NormTwoOps<float, float, float>, unsigned int, float, 4, 4> >(at::native::ReduceO"
+    ],
+    [
+     0.09676824999999008,
+     11.0,
+     "void cutlass::Kernel2<cutlass_80_tensorop_s1688gemm_64x64_16x6_nn_align1>(cutlass_80_tensorop_s1688gemm_64x64_16x6_nn_align1::Params)"
+    ],
+    [
+     0.0919277500000087,
+     2.25,
+     "void cutlass::Kernel2<cutlass_80_tensorop_s1688gemm_128x256_16x3_tn_align4>(cutlass_80_tensorop_s1688gemm_128x256_16x3_tn_align4::Params)"
+    ],
+    [
+     0.08773649999998127,
+     81.0,
+     "void at::native::vectorized_elementwise_kernel<4, at::native::CUDAFunctor_add<float>, std::array<char*, 3ul> >(int, at::native::CUDAFunctor_add<float>, std::arr"
+    ],
+    [
+     0.08116824999999517,
+     12.5,
+     "void cutlass::Kernel2<cutlass_80_tensorop_c1688gemm_32x32_16x4_nn_align1>(cutlass_80_tensorop_c1688gemm_32x32_16x4_nn_align1::Params)"
+    ],
+    [
+     0.0774880000000012,
+     4.0,
+     "void regular_fft_r2c<480u, EPT<5u, 8u, 12u>, 1u, 16u, (padding_t)14, (twiddle_t)0, (loadstore_modifier_t)2, (layout_t)0, unsigned int, float, HostConfigPlacehol"
+    ],
+    [
+     0.07298400000000561,
+     4.0,
+     "void regular_fft_c2r<480u, EPT<5u, 8u, 12u>, 1u, 16u, (padding_t)14, (twiddle_t)0, (loadstore_modifier_t)2, (layout_t)0, unsigned int, float, HostConfigPlacehol"
+    ],
+    [
+     0.06442474999994784,
+     24.0,
+     "void at::native::elementwise_kernel<128, 2, at::native::gpu_kernel_impl_nocast<at::native::direct_copy_kernel_cuda(at::TensorIteratorBase&)::{lambda()#3}::opera"
+    ],
+    [
+     0.06387975000000802,
+     6.25,
+     "void cutlass::Kernel2<cutlass_80_tensorop_s1688gemm_64x64_16x6_tn_align1>(cutlass_80_tensorop_s1688gemm_64x64_16x6_tn_align1::Params)"
+    ],
+    [
+     0.06291900000000374,
+     24.0,
+     "void at::native::index_elementwise_kernel<128, 4, at::native::gpu_index_kernel<at::native::index_kernel_impl<at::native::OpaqueType<4> >(at::TensorIteratorBase&"
+    ],
+    [
+     0.06142425000001458,
+     2.5,
+     "void cutlass::Kernel2<cutlass_80_tensorop_c1688gemm_64x128_16x4_tn_align1>(cutlass_80_tensorop_c1688gemm_64x128_16x4_tn_align1::Params)"
+    ],
+    [
+     0.05177675000006593,
+     71.5,
+     "Memset (Device)"
+    ],
+    [
+     0.05120025000000714,
+     2.25,
+     "void cutlass::Kernel2<cutlass_80_tensorop_c1688gemm_64x64_16x4_nh_align1>(cutlass_80_tensorop_c1688gemm_64x64_16x4_nh_align1::Params)"
+    ],
+    [
+     0.04606425000000354,
+     13.5,
+     "void cublasLt::splitKreduce_kernel<32, 16, int, float2, float2, float2, float2, false, float2, float2, float2, true, false, false>(cublasLt::cublasSplitKParams<"
+    ],
+    [
+     0.04408075000003311,
+     44.0,
+     "void at::native::vectorized_elementwise_kernel<4, at::native::CUDAFunctorOnSelf_add<float>, std::array<char*, 2ul> >(int, at::native::CUDAFunctorOnSelf_add<floa"
+    ],
+    [
+     0.042559750000060265,
+     24.0,
+     "void at::native::vectorized_elementwise_kernel<2, at::native::(anonymous namespace)::complex_kernel_cuda(at::TensorIterator&)::{lambda()#1}::operator()() const:"
+    ],
+    [
+     0.04168099999999868,
+     24.0,
+     "void (anonymous namespace)::indexing_backward_kernel<float, 4>(long const*, long const*, float const*, float*, long, long, long, long, bool)"
+    ],
+    [
+     0.04073599999999669,
+     4.0,
+     "void at::native::elementwise_kernel<128, 2, at::native::gpu_kernel_impl_nocast<at::native::AUnaryFunctor<c10::complex<float>, c10::complex<float>, c10::complex<"
+    ],
+    [
+     0.03864800000001378,
+     7.25,
+     "void cutlass::Kernel2<cutlass_80_tensorop_s1688gemm_64x64_16x6_nt_align1>(cutlass_80_tensorop_s1688gemm_64x64_16x6_nt_align1::Params)"
+    ],
+    [
+     0.038215749999986656,
+     32.0,
+     "void at::native::elementwise_kernel<128, 2, at::native::gpu_kernel_impl_nocast<at::native::(anonymous namespace)::pow_tensor_scalar_kernel_impl<float, float>(at"
+    ],
+    [
+     0.037079749999993965,
+     4.0,
+     "void at::native::vectorized_elementwise_kernel<2, at::native::AUnaryFunctor<c10::complex<float>, c10::complex<float>, c10::complex<float>, at::native::binary_in"
+    ],
+    [
+     0.03647925000000248,
+     16.0,
+     "void cutlass::Kernel2<cutlass_80_tensorop_s1688gemm_64x64_16x6_tn_align4>(cutlass_80_tensorop_s1688gemm_64x64_16x6_tn_align4::Params)"
+    ],
+    [
+     0.035711999999994075,
+     4.0,
+     "void at::native::elementwise_kernel<128, 2, at::native::gpu_kernel_impl_nocast<at::native::(anonymous namespace)::complex_kernel_cuda(at::TensorIterator&)::{lam"
+    ],
+    [
+     0.03540000000002465,
+     20.0,
+     "void at::native::vectorized_elementwise_kernel<4, at::native::BinaryFunctor<float, float, float, at::native::binary_internal::DivFunctor<float> >, std::array<ch"
+    ],
+    [
+     0.03520875000000433,
+     16.0,
+     "void cutlass::Kernel2<cutlass_80_tensorop_s1688gemm_64x64_16x6_nn_align4>(cutlass_80_tensorop_s1688gemm_64x64_16x6_nn_align4::Params)"
+    ],
+    [
+     0.03374450000001798,
+     24.0,
+     "void at::native::vectorized_elementwise_kernel<2, at::native::BUnaryFunctor<long, long, long, at::native::remainder_kernel_cuda(at::TensorIteratorBase&)::{lambd"
+    ],
+    [
+     0.033240499999996356,
+     4.0,
+     "void cutlass::Kernel2<cutlass_80_tensorop_c1688gemm_32x64_16x4_tn_align1>(cutlass_80_tensorop_c1688gemm_32x64_16x4_tn_align1::Params)"
+    ],
+    [
+     0.03301600000001372,
+     24.0,
+     "void at::native::elementwise_kernel<128, 2, at::native::gpu_kernel_impl_nocast<at::native::CUDAFunctor_add<c10::complex<float> > >(at::TensorIteratorBase&, at::"
+    ],
+    [
+     0.03248800000000165,
+     4.0,
+     "void at::native::reduce_kernel<256, 2, at::native::ReduceOp<float, at::native::func_wrapper_t<float, at::native::sum_functor<float, float, float>::operator()(at"
+    ],
+    [
+     0.030943750000008548,
+     24.0,
+     "void at::native::vectorized_elementwise_kernel<2, at::native::BUnaryFunctor<long, long, long, at::native::binary_internal::div_trunc_kernel_cuda(at::TensorItera"
+    ],
+    [
+     0.028104250000011235,
+     0.75,
+     "void cutlass::Kernel2<cutlass_80_tensorop_s1688gemm_64x256_16x4_nn_align1>(cutlass_80_tensorop_s1688gemm_64x256_16x4_nn_align1::Params)"
+    ],
+    [
+     0.027832250000003115,
+     0.75,
+     "void cutlass::Kernel2<cutlass_80_tensorop_s1688gemm_64x256_16x4_tn_align1>(cutlass_80_tensorop_s1688gemm_64x256_16x4_tn_align1::Params)"
+    ],
+    [
+     0.027423749999995833,
+     1.75,
+     "void cutlass::Kernel2<cutlass_80_tensorop_c1688gemm_64x64_16x4_nn_align1>(cutlass_80_tensorop_c1688gemm_64x64_16x4_nn_align1::Params)"
+    ],
+    [
+     0.02691274999998825,
+     16.0,
+     "void at::native::vectorized_elementwise_kernel<4, at::native::cos_kernel_cuda(at::TensorIteratorBase&)::{lambda()#2}::operator()() const::{lambda()#2}::operator"
+    ],
+    [
+     0.026360000000009678,
+     3.0,
+     "void cutlass::Kernel2<cutlass_80_tensorop_s1688gemm_64x64_32x6_nn_align1>(cutlass_80_tensorop_s1688gemm_64x64_32x6_nn_align1::Params)"
+    ],
+    [
+     0.025143999999998414,
+     24.0,
+     "void at::native::vectorized_elementwise_kernel<2, at::native::AUnaryFunctor<long, long, long, at::native::binary_internal::MulFunctor<long> >, std::array<char*,"
+    ],
+    [
+     0.024592249999988325,
+     16.0,
+     "void cublasLt::splitKreduce_kernel<32, 16, int, float, float, float, float, false, float, float, float, true, true, false>(cublasLt::cublasSplitKParams<float>, "
+    ]
+   ]
+  },
+  "b4": {
+   "step_ms": 137.7373809814453,
+   "fwd_bwd_ms": 94.55996704101562,
+   "soap_ms": {
+    "median": 46.8964499887079,
+    "min": 35.655469982884824,
+    "max": 120.10988895781338,
+    "mean": 55.51280836225487
+   },
+   "wall_ms": 145.25390510098077,
+   "kernel_ms": 124.31991124999828,
+   "fwd_bwd_kernel_ms": 91.3183640000003,
+   "s_epoch": 5.51964839383727,
+   "GiB": 5.755934715270996,
+   "launches": 16116.75,
+   "kernels_step": [
+    [
+     17.36171625,
+     20.0,
+     "_cnx_b2"
+    ],
+    [
+     16.814170249999975,
+     20.0,
+     "_cnx_b1"
+    ],
+    [
+     8.501823999999969,
+     12.0,
+     "_cnx_fwd"
+    ],
+    [
+     7.538825249999966,
+     23.0,
+     "void geqr2_smem_domino_fast<float, float, 8, 512>(int, int, float*, int, float*, int*, int*)"
+    ],
+    [
+     6.088789000000015,
+     8.0,
+     "_up_fwd"
+    ],
+    [
+     4.883349499999047,
+     1004.0,
+     "void at::native::reduce_kernel<128, 4, at::native::ReduceOp<float, at::native::func_wrapper_t<float, at::native::sum_functor<float, float, float>::operator()(at"
+    ],
+    [
+     4.624861499999946,
+     8.0,
+     "_op_e"
+    ],
+    [
+     3.6782849999999963,
+     4.0,
+     "_up_b3r"
+    ],
+    [
+     3.1630742500000184,
+     12.0,
+     "_cnx_b3"
+    ],
+    [
+     3.154623750000026,
+     1870.75,
+     "void cublasLt::splitKreduce_kernel<32, 16, int, float, float, float, float, false, float, float, float, true, false, false>(cublasLt::cublasSplitKParams<float>,"
+    ],
+    [
+     2.8878947500000205,
+     8.0,
+     "_op_f"
+    ],
+    [
+     1.9490762499997758,
+     698.5,
+     "void at::native::elementwise_kernel<128, 2, at::native::gpu_kernel_impl_nocast<at::native::direct_copy_kernel_cuda(at::TensorIteratorBase&)::{lambda()#3}::opera"
+    ],
+    [
+     1.750799000000035,
+     8.0,
+     "_op_d"
+    ],
+    [
+     1.5988965000000317,
+     6.75,
+     "void cutlass::Kernel2<cutlass_80_tensorop_c1688gemm_32x64_16x4_nn_align1>(cutlass_80_tensorop_c1688gemm_32x64_16x4_nn_align1::Params)"
+    ],
+    [
+     1.5803760000000913,
+     80.75,
+     "void geqr2_smem<float, float, 8, 5, 5>(int, int, float*, unsigned long, float*, int)"
+    ],
+    [
+     1.4926659999997591,
+     531.0,
+     "void cutlass::Kernel2<cutlass_80_tensorop_s1688gemm_64x64_16x6_nt_align1>(cutlass_80_tensorop_s1688gemm_64x64_16x6_nt_align1::Params)"
+    ],
+    [
+     1.484164499999994,
+     4.0,
+     "_up_b3d"
+    ],
+    [
+     1.4216252499997841,
+     1310.0,
+     "void at::native::vectorized_elementwise_kernel<4, at::native::CUDAFunctor_add<float>, std::array<char*, 3ul> >(int, at::native::CUDAFunctor_add<float>, std::arr"
+    ],
+    [
+     1.3680054999999849,
+     8.0,
+     "_op_b"
+    ],
+    [
+     1.275305750000236,
+     444.0,
+     "void cutlass::Kernel2<cutlass_80_tensorop_s1688gemm_64x64_16x6_tt_align1>(cutlass_80_tensorop_s1688gemm_64x64_16x6_tt_align1::Params)"
+    ],
+    [
+     1.235109749999995,
+     4.0,
+     "void at::native::(anonymous namespace)::RowwiseMomentsCUDAKernel<float>(long, float, float const*, float*, float*)"
+    ],
+    [
+     1.0874307499997957,
+     264.75,
+     "void sgemm_largek_lds64<false, false, 5, 5, 4, 4, 4, 32>(float*, float const*, float const*, int, int, int, int, int, int, float const*, float const*, float, fl"
+    ],
+    [
+     1.0827290000002103,
+     48.0,
+     "void geqr2_smem<float, float, 8, 6, 4>(int, int, float*, unsigned long, float*, int)"
+    ],
+    [
+     1.0599367499999837,
+     4.0,
+     "_up_g"
+    ],
+    [
+     1.013346000000296,
+     238.25,
+     "void sgemm_largek_lds64<true, false, 5, 5, 4, 4, 4, 34>(float*, float const*, float const*, int, int, int, int, int, int, float const*, float const*, float, flo"
+    ],
+    [
+     1.0118750000000272,
+     8.0,
+     "_op_c"
+    ],
+    [
+     0.9218957499998441,
+     373.0,
+     "void cutlass::Kernel2<cutlass_80_tensorop_s1688gemm_64x64_16x6_nt_align4>(cutlass_80_tensorop_s1688gemm_64x64_16x6_nt_align4::Params)"
+    ],
+    [
+     0.8631072499998832,
+     680.0,
+     "void at::native::vectorized_elementwise_kernel<4, at::native::AUnaryFunctor<float, float, float, at::native::binary_internal::MulFunctor<float> >, std::array<ch"
+    ],
+    [
+     0.8145377500000054,
+     4.0,
+     "void at::native::elementwise_kernel<128, 2, at::native::gpu_kernel_impl_nocast<at::native::mse_backward_cuda_kernel(at::TensorIterator&, c10::Scalar const&)::{l"
+    ],
+    [
+     0.7802805000000326,
+     8.0,
+     "_op_a"
+    ],
+    [
+     0.7759047500000127,
+     4.0,
+     "void at::native::vectorized_elementwise_kernel<4, at::native::mse_kernel_cuda(at::TensorIteratorBase&)::{lambda()#1}::operator()() const::{lambda()#2}::operator"
+    ],
+    [
+     0.756382499999997,
+     5.75,
+     "void cutlass::Kernel2<cutlass_80_tensorop_c1688gemm_32x64_16x4_nh_align1>(cutlass_80_tensorop_c1688gemm_32x64_16x4_nh_align1::Params)"
+    ],
+    [
+     0.6451085000000312,
+     488.0,
+     "void at::native::vectorized_elementwise_kernel<4, at::native::(anonymous namespace)::lerp_scalar_kernel(at::TensorIteratorBase&, c10::Scalar const&)::{lambda()#"
+    ],
+    [
+     0.599631000000023,
+     400.0,
+     "void gemmk1_kernel<int, float, 256, 5, true, false, false, false, cublasGemvTensorStridedBatched<float const>, cublasGemvTensorStridedBatched<float const>, cubl"
+    ],
+    [
+     0.5707989999999372,
+     280.0,
+     "void cutlass::Kernel2<cutlass_80_tensorop_s1688gemm_64x64_16x6_tt_align4>(cutlass_80_tensorop_s1688gemm_64x64_16x6_tt_align4::Params)"
+    ],
+    [
+     0.5647389999999713,
+     6.5,
+     "void cutlass::Kernel2<cutlass_80_tensorop_s1688gemm_128x256_16x3_nn_align1>(cutlass_80_tensorop_s1688gemm_128x256_16x3_nn_align1::Params)"
+    ],
+    [
+     0.5634507500000303,
+     70.0,
+     "void at::native::elementwise_kernel<128, 2, at::native::gpu_kernel_impl_nocast<at::native::CUDAFunctor_add<float> >(at::TensorIteratorBase&, at::native::CUDAFun"
+    ],
+    [
+     0.5604929999999831,
+     7.0,
+     "void cutlass::Kernel2<cutlass_80_tensorop_s1688gemm_128x256_16x3_tn_align1>(cutlass_80_tensorop_s1688gemm_128x256_16x3_tn_align1::Params)"
+    ],
+    [
+     0.54094675000001,
+     7.75,
+     "void cutlass::Kernel2<cutlass_80_tensorop_s1688gemm_64x64_32x6_nt_align1>(cutlass_80_tensorop_s1688gemm_64x64_32x6_nt_align1::Params)"
+    ],
+    [
+     0.5305317499998928,
+     45.25,
+     "void larft_T_64<float>(int, float*, int, long, float const*, long)"
+    ],
+    [
+     0.5135969999999322,
+     316.0,
+     "void at::native::vectorized_elementwise_kernel<4, at::native::BinaryFunctor<float, float, float, at::native::binary_internal::DivFunctor<float> >, std::array<ch"
+    ],
+    [
+     0.49951324999966606,
+     356.0,
+     "void at::native::vectorized_elementwise_kernel<4, at::native::FillFunctor<float>, std::array<char*, 1ul> >(int, at::native::FillFunctor<float>, std::array<char*"
+    ],
+    [
+     0.49466150000072084,
+     465.0,
+     "Memcpy DtoD (Device -> Device)"
+    ],
+    [
+     0.49166725000034717,
+     613.75,
+     "Memset (Device)"
+    ],
+    [
+     0.46606925000000954,
+     4.0,
+     "void at::native::(anonymous namespace)::ComputeInternalGradientsCUDAKernel<float>(long, float const*, float const*, at::AccumulateType<float, true>::type*, at::"
+    ],
+    [
+     0.38192599999970117,
+     115.75,
+     "void larft_T_32<float, 1024>(int, float*, int, long, float const*, long)"
+    ],
+    [
+     0.380610499999842,
+     60.0,
+     "void at::native::reduce_kernel<512, 1, at::native::ReduceOp<float, at::native::func_wrapper_t<float, at::native::sum_functor<float, float, float>::operator()(at"
+    ],
+    [
+     0.3777870000000021,
+     4.0,
+     "void at::native::elementwise_kernel<128, 2, at::native::gpu_kernel_impl_nocast<at::native::(anonymous namespace)::GroupNormBackwardKernelImplInternal<float>(at:"
+    ],
+    [
+     0.36400650000017265,
+     312.0,
+     "void at::native::vectorized_elementwise_kernel<4, at::native::sqrt_kernel_cuda(at::TensorIteratorBase&)::{lambda()#2}::operator()() const::{lambda()#2}::operato"
+    ],
+    [
+     0.341196999999971,
+     28.75,
+     "void larft_T_64_batch<float>(int, float*, int, long, float const*, long)"
+    ],
+    [
+     0.3320232499998501,
+     74.25,
+     "void cutlass::Kernel2<cutlass_80_tensorop_s1688gemm_64x64_16x6_nn_align1>(cutlass_80_tensorop_s1688gemm_64x64_16x6_nn_align1::Params)"
+    ],
+    [
+     0.3304799999993922,
+     340.0,
+     "void at::native::vectorized_elementwise_kernel<4, at::native::CUDAFunctorOnSelf_add<float>, std::array<char*, 2ul> >(int, at::native::CUDAFunctorOnSelf_add<floa"
+    ],
+    [
+     0.317062500000038,
+     92.5,
+     "void cutlass::Kernel2<cutlass_80_tensorop_s1688gemm_64x64_16x6_tn_align1>(cutlass_80_tensorop_s1688gemm_64x64_16x6_tn_align1::Params)"
+    ],
+    [
+     0.3126519999999813,
+     6.25,
+     "void cutlass::Kernel2<cutlass_80_tensorop_s1688gemm_64x256_16x4_tn_align4>(cutlass_80_tensorop_s1688gemm_64x256_16x4_tn_align4::Params)"
+    ],
+    [
+     0.30961374999991675,
+     373.25,
+     "void scal_kernel<float, float, 1, true, 6, 5, 5, 3>(cublasTransposeParams<float>, float const*, float*, float const*)"
+    ],
+    [
+     0.3038627500000293,
+     24.25,
+     "void cutlass::Kernel2<cutlass_80_tensorop_s1688gemm_128x128_32x3_nt_align1>(cutlass_80_tensorop_s1688gemm_128x128_32x3_nt_align1::Params)"
+    ],
+    [
+     0.2970009999999929,
+     24.0,
+     "void cutlass::Kernel2<cutlass_80_tensorop_s1688gemm_128x128_32x3_tt_align1>(cutlass_80_tensorop_s1688gemm_128x128_32x3_tt_align1::Params)"
+    ],
+    [
+     0.29654724999993176,
+     118.0,
+     "void at::native::index_elementwise_kernel<128, 4, at::native::gpu_index_kernel<at::native::index_kernel_impl<at::native::OpaqueType<4> >(at::TensorIteratorBase&"
+    ],
+    [
+     0.2865437500002081,
+     296.0,
+     "void at::native::vectorized_elementwise_kernel<4, at::native::(anonymous namespace)::pow_tensor_scalar_kernel_impl<float, float>(at::TensorIteratorBase&, float)"
+    ],
+    [
+     0.27539024999999334,
+     4.0,
+     "void at::native::reduce_kernel<512, 1, at::native::ReduceOp<float, at::native::MeanOps<float, float, float, float>, unsigned int, float, 4, 4> >(at::native::Red"
+    ],
+    [
+     0.26292049999989126,
+     124.75,
+     "void cutlass::Kernel2<cutlass_80_tensorop_s1688gemm_64x64_16x6_tn_align4>(cutlass_80_tensorop_s1688gemm_64x64_16x6_tn_align4::Params)"
+    ],
+    [
+     0.25827400000006034,
+     44.0,
+     "void at::native::vectorized_elementwise_kernel<2, at::native::conj_kernel_cuda(at::TensorIteratorBase&)::{lambda()#2}::operator()() const::{lambda()#12}::operat"
+    ],
+    [
+     0.24592824999992807,
+     16.0,
+     "void cutlass::Kernel2<cutlass_80_tensorop_s1688gemm_128x256_16x3_nt_align1>(cutlass_80_tensorop_s1688gemm_128x256_16x3_nt_align1::Params)"
+    ],
+    [
+     0.24204725000001417,
+     16.0,
+     "void cutlass::Kernel2<cutlass_80_tensorop_s1688gemm_128x256_16x3_tt_align1>(cutlass_80_tensorop_s1688gemm_128x256_16x3_tt_align1::Params)"
+    ],
+    [
+     0.22998275000011387,
+     64.0,
+     "void at::native::elementwise_kernel<128, 4, at::native::gpu_kernel_impl<at::native::BinaryFunctor<c10::complex<float>, c10::complex<float>, c10::complex<float>,"
+    ],
+    [
+     0.22654799999997202,
+     4.0,
+     "void at::native::elementwise_kernel<128, 2, at::native::gpu_kernel_impl_nocast<at::native::(anonymous namespace)::GroupNormKernelImplInternal<float>(at::Tensor "
+    ],
+    [
+     0.21909900000001653,
+     282.0,
+     "copy_info_kernel(int, int*)"
+    ],
+    [
+     0.21794249999985912,
+     18.0,
+     "void geqr2_smem<float, float, 8, 7, 3>(int, int, float*, unsigned long, float*, int)"
+    ],
+    [
+     0.21746000000021376,
+     94.5,
+     "void cutlass::Kernel2<cutlass_80_tensorop_s1688gemm_64x64_16x6_nn_align4>(cutlass_80_tensorop_s1688gemm_64x64_16x6_nn_align4::Params)"
+    ],
+    [
+     0.21669349999993937,
+     136.25,
+     "std::enable_if<!(false), void>::type internal::gemvx::kernel<int, int, float, float, float, float, false, true, false, false, 7, false, cublasGemvParamsEx<int, "
+    ],
+    [
+     0.1924227499999397,
+     13.25,
+     "void at::native::radixSortKVInPlace<-2, -1, 32, 32, float, long, unsigned int>(at::cuda::detail::TensorInfo<float, unsigned int>, unsigned int, unsigned int, un"
+    ],
+    [
+     0.1894214999999981,
+     16.0,
+     "void at::native::vectorized_elementwise_kernel<2, at::native::BinaryFunctor<c10::complex<float>, c10::complex<float>, c10::complex<float>, at::native::binary_in"
+    ],
+    [
+     0.1879702499996987,
+     139.0,
+     "void at::native::elementwise_kernel<128, 2, at::native::gpu_kernel_impl_nocast<at::native::BinaryFunctor<float, float, float, at::native::binary_internal::MulFu"
+    ],
+    [
+     0.17720024999980524,
+     129.75,
+     "void scal_kernel<float, float, 1, false, 6, 5, 5, 3>(cublasTransposeParams<float>, float const*, float*, float const*)"
+    ],
+    [
+     0.1699200000000119,
+     4.75,
+     "void cutlass::Kernel2<cutlass_80_tensorop_s1688gemm_64x256_16x4_nn_align4>(cutlass_80_tensorop_s1688gemm_64x256_16x4_nn_align4::Params)"
+    ],
+    [
+     0.1645502500000439,
+     37.0,
+     "void at::native::radixSortKVInPlace<-2, -1, 32, 4, float, long, unsigned int>(at::cuda::detail::TensorInfo<float, unsigned int>, unsigned int, unsigned int, uns"
+    ],
+    [
+     0.1617617499999975,
+     8.0,
+     "void regular_fft<270u, EPT<9u, 10u>, 8u, 4u, (padding_t)6, (twiddle_t)0, (loadstore_modifier_t)2, (layout_t)1, unsigned int, float, HostConfigPlaceholder>(kerne"
+    ],
+    [
+     0.15361450000018523,
+     94.0,
+     "void at::native::triu_tril_kernel<float, int, true, 2, false>(at::cuda::detail::TensorInfo<float, int>, at::cuda::detail::TensorInfo<float const, int>, long, lo"
+    ],
+    [
+     0.15207550000022457,
+     188.0,
+     "void at::native::vectorized_elementwise_kernel<4, at::native::FillFunctor<int>, std::array<char*, 1ul> >(int, at::native::FillFunctor<int>, std::array<char*, 1u"
+    ],
+    [
+     0.15034224999994694,
+     37.75,
+     "void cutlass::Kernel2<cutlass_80_simt_sgemm_128x32_8x5_nn_align1>(cutlass_80_simt_sgemm_128x32_8x5_nn_align1::Params)"
+    ]
+   ],
+   "kernels_fwd_bwd": [
+    [
+     17.545941500000016,
+     20.0,
+     "_cnx_b2"
+    ],
+    [
+     16.88009925,
+     20.0,
+     "_cnx_b1"
+    ],
+    [
+     8.560794500000007,
+     12.0,
+     "_cnx_fwd"
+    ],
+    [
+     6.118926499999997,
+     8.0,
+     "_up_fwd"
+    ],
+    [
+     4.644718000000019,
+     8.0,
+     "_op_e"
+    ],
+    [
+     3.6986929999999836,
+     4.0,
+     "_up_b3r"
+    ],
+    [
+     3.6681027499999845,
+     304.0,
+     "void at::native::reduce_kernel<128, 4, at::native::ReduceOp<float, at::native::func_wrapper_t<float, at::native::sum_functor<float, float, float>::operator()(at"
+    ],
+    [
+     3.187299249999995,
+     12.0,
+     "_cnx_b3"
+    ],
+    [
+     2.902611249999975,
+     8.0,
+     "_op_f"
+    ],
+    [
+     1.7548902499999834,
+     8.0,
+     "_op_d"
+    ],
+    [
+     1.5977934999999788,
+     6.5,
+     "void cutlass::Kernel2<cutlass_80_tensorop_c1688gemm_32x64_16x4_nn_align1>(cutlass_80_tensorop_c1688gemm_32x64_16x4_nn_align1::Params)"
+    ],
+    [
+     1.589984750000041,
+     438.0,
+     "void at::native::elementwise_kernel<128, 2, at::native::gpu_kernel_impl_nocast<at::native::direct_copy_kernel_cuda(at::TensorIteratorBase&)::{lambda()#3}::opera"
+    ],
+    [
+     1.5078499999999886,
+     4.0,
+     "_up_b3d"
+    ],
+    [
+     1.3591929999999648,
+     8.0,
+     "_op_b"
+    ],
+    [
+     1.2544492499999975,
+     4.0,
+     "void at::native::(anonymous namespace)::RowwiseMomentsCUDAKernel<float>(long, float, float const*, float*, float*)"
+    ],
+    [
+     1.0636732499999741,
+     4.0,
+     "_up_g"
+    ],
+    [
+     1.0599047499999774,
+     5.75,
+     "void cutlass::Kernel2<cutlass_80_tensorop_c1688gemm_32x64_16x4_nh_align1>(cutlass_80_tensorop_c1688gemm_32x64_16x4_nh_align1::Params)"
+    ],
+    [
+     1.0092092500000207,
+     8.0,
+     "_op_c"
+    ],
+    [
+     0.8166007500000003,
+     4.0,
+     "void at::native::elementwise_kernel<128, 2, at::native::gpu_kernel_impl_nocast<at::native::mse_backward_cuda_kernel(at::TensorIterator&, c10::Scalar const&)::{l"
+    ],
+    [
+     0.7846484999999909,
+     8.0,
+     "_op_a"
+    ],
+    [
+     0.7763370000000084,
+     4.0,
+     "void at::native::vectorized_elementwise_kernel<4, at::native::mse_kernel_cuda(at::TensorIteratorBase&)::{lambda()#1}::operator()() const::{lambda()#2}::operator"
+    ],
+    [
+     0.6079210000000104,
+     8.0,
+     "void cutlass::Kernel2<cutlass_80_tensorop_s1688gemm_128x256_16x3_tn_align1>(cutlass_80_tensorop_s1688gemm_128x256_16x3_tn_align1::Params)"
+    ],
+    [
+     0.6059442500000342,
+     7.0,
+     "void cutlass::Kernel2<cutlass_80_tensorop_s1688gemm_128x256_16x3_nn_align1>(cutlass_80_tensorop_s1688gemm_128x256_16x3_nn_align1::Params)"
+    ],
+    [
+     0.5711777499999755,
+     70.0,
+     "void at::native::elementwise_kernel<128, 2, at::native::gpu_kernel_impl_nocast<at::native::CUDAFunctor_add<float> >(at::TensorIteratorBase&, at::native::CUDAFun"
+    ],
+    [
+     0.5426324999999887,
+     8.0,
+     "void cutlass::Kernel2<cutlass_80_tensorop_s1688gemm_64x64_32x6_nt_align1>(cutlass_80_tensorop_s1688gemm_64x64_32x6_nt_align1::Params)"
+    ],
+    [
+     0.5024764999999908,
+     356.0,
+     "void at::native::vectorized_elementwise_kernel<4, at::native::FillFunctor<float>, std::array<char*, 1ul> >(int, at::native::FillFunctor<float>, std::array<char*"
+    ],
+    [
+     0.4661122499999774,
+     4.0,
+     "void at::native::(anonymous namespace)::ComputeInternalGradientsCUDAKernel<float>(long, float const*, float const*, at::AccumulateType<float, true>::type*, at::"
+    ],
+    [
+     0.3830957499999836,
+     60.0,
+     "void at::native::reduce_kernel<512, 1, at::native::ReduceOp<float, at::native::func_wrapper_t<float, at::native::sum_functor<float, float, float>::operator()(at"
+    ],
+    [
+     0.37469599999998215,
+     4.0,
+     "void at::native::elementwise_kernel<128, 2, at::native::gpu_kernel_impl_nocast<at::native::(anonymous namespace)::GroupNormBackwardKernelImplInternal<float>(at:"
+    ],
+    [
+     0.33123999999998477,
+     6.5,
+     "void cutlass::Kernel2<cutlass_80_tensorop_s1688gemm_64x256_16x4_tn_align4>(cutlass_80_tensorop_s1688gemm_64x256_16x4_tn_align4::Params)"
+    ],
+    [
+     0.27769649999998613,
+     4.0,
+     "void at::native::reduce_kernel<512, 1, at::native::ReduceOp<float, at::native::MeanOps<float, float, float, float>, unsigned int, float, 4, 4> >(at::native::Red"
+    ],
+    [
+     0.2567850000000949,
+     44.0,
+     "void at::native::vectorized_elementwise_kernel<2, at::native::conj_kernel_cuda(at::TensorIteratorBase&)::{lambda()#2}::operator()() const::{lambda()#12}::operat"
+    ],
+    [
+     0.23643199999999615,
+     20.0,
+     "void cutlass::Kernel2<cutlass_80_tensorop_s1688gemm_64x64_16x6_nt_align4>(cutlass_80_tensorop_s1688gemm_64x64_16x6_nt_align4::Params)"
+    ],
+    [
+     0.23098424999998918,
+     64.0,
+     "void at::native::elementwise_kernel<128, 4, at::native::gpu_kernel_impl<at::native::BinaryFunctor<c10::complex<float>, c10::complex<float>, c10::complex<float>,"
+    ],
+    [
+     0.22755249999998783,
+     4.0,
+     "void at::native::elementwise_kernel<128, 2, at::native::gpu_kernel_impl_nocast<at::native::(anonymous namespace)::GroupNormKernelImplInternal<float>(at::Tensor "
+    ],
+    [
+     0.20423925000022256,
+     144.0,
+     "Memcpy DtoD (Device -> Device)"
+    ],
+    [
+     0.1900245000000182,
+     16.0,
+     "void at::native::vectorized_elementwise_kernel<2, at::native::BinaryFunctor<c10::complex<float>, c10::complex<float>, c10::complex<float>, at::native::binary_in"
+    ],
+    [
+     0.18997174999984964,
+     140.0,
+     "void at::native::elementwise_kernel<128, 2, at::native::gpu_kernel_impl_nocast<at::native::BinaryFunctor<float, float, float, at::native::binary_internal::MulFu"
+    ],
+    [
+     0.17098425000002407,
+     4.75,
+     "void cutlass::Kernel2<cutlass_80_tensorop_s1688gemm_64x256_16x4_nn_align4>(cutlass_80_tensorop_s1688gemm_64x256_16x4_nn_align4::Params)"
+    ],
+    [
+     0.16138474999997787,
+     8.0,
+     "void regular_fft<270u, EPT<9u, 10u>, 8u, 4u, (padding_t)6, (twiddle_t)0, (loadstore_modifier_t)2, (layout_t)1, unsigned int, float, HostConfigPlaceholder>(kerne"
+    ],
+    [
+     0.141169000000103,
+     126.0,
+     "void at::native::vectorized_elementwise_kernel<4, at::native::CUDAFunctor_add<float>, std::array<char*, 3ul> >(int, at::native::CUDAFunctor_add<float>, std::arr"
+    ],
+    [
+     0.13507999999999173,
+     4.0,
+     "void at::native::(anonymous namespace)::CatArrayBatchedCopy<at::native::(anonymous namespace)::OpaqueType<4u>, unsigned int, 4, 64, 64>(at::native::(anonymous n"
+    ],
+    [
+     0.12490350000000126,
+     57.5,
+     "void cublasLt::splitKreduce_kernel<32, 16, int, float, float, float, float, false, float, float, float, true, false, false>(cublasLt::cublasSplitKParams<float>,"
+    ],
+    [
+     0.12146275000000611,
+     88.0,
+     "void at::native::vectorized_elementwise_kernel<4, at::native::AUnaryFunctor<float, float, float, at::native::binary_internal::MulFunctor<float> >, std::array<ch"
+    ],
+    [
+     0.114440500000025,
+     80.0,
+     "void at::native::elementwise_kernel<128, 2, at::native::gpu_kernel_impl_nocast<at::native::BinaryFunctor<float, float, float, at::native::binary_internal::DivFu"
+    ],
+    [
+     0.11354475000007914,
+     24.0,
+     "void at_cuda_detail::cub::DeviceRadixSortSingleTileKernel<at_cuda_detail::cub::DeviceRadixSortPolicy<long, at::cuda::cub::detail::OpaqueType<8>, unsigned long l"
+    ],
+    [
+     0.11144024999999022,
+     12.0,
+     "void at::native::reduce_kernel<256, 2, at::native::ReduceOp<float, at::native::NormTwoOps<float, float, float>, unsigned int, float, 4, 4> >(at::native::ReduceO"
+    ],
+    [
+     0.0967209999999668,
+     11.0,
+     "void cutlass::Kernel2<cutlass_80_tensorop_s1688gemm_64x64_16x6_nn_align1>(cutlass_80_tensorop_s1688gemm_64x64_16x6_nn_align1::Params)"
+    ],
+    [
+     0.09149600000000646,
+     2.25,
+     "void cutlass::Kernel2<cutlass_80_tensorop_s1688gemm_128x256_16x3_tn_align4>(cutlass_80_tensorop_s1688gemm_128x256_16x3_tn_align4::Params)"
+    ],
+    [
+     0.08032050000001117,
+     11.75,
+     "void cutlass::Kernel2<cutlass_80_tensorop_c1688gemm_32x32_16x4_nn_align1>(cutlass_80_tensorop_c1688gemm_32x32_16x4_nn_align1::Params)"
+    ],
+    [
+     0.07743974999999137,
+     4.0,
+     "void regular_fft_r2c<480u, EPT<5u, 8u, 12u>, 1u, 16u, (padding_t)14, (twiddle_t)0, (loadstore_modifier_t)2, (layout_t)0, unsigned int, float, HostConfigPlacehol"
+    ],
+    [
+     0.07285650000002351,
+     4.0,
+     "void regular_fft_c2r<480u, EPT<5u, 8u, 12u>, 1u, 16u, (padding_t)14, (twiddle_t)0, (loadstore_modifier_t)2, (layout_t)0, unsigned int, float, HostConfigPlacehol"
+    ],
+    [
+     0.06448000000000513,
+     6.25,
+     "void cutlass::Kernel2<cutlass_80_tensorop_s1688gemm_64x64_16x6_tn_align1>(cutlass_80_tensorop_s1688gemm_64x64_16x6_tn_align1::Params)"
+    ],
+    [
+     0.06316074999999796,
+     24.0,
+     "void at::native::index_elementwise_kernel<128, 4, at::native::gpu_index_kernel<at::native::index_kernel_impl<at::native::OpaqueType<4> >(at::TensorIteratorBase&"
+    ],
+    [
+     0.06302324999995244,
+     87.5,
+     "Memset (Device)"
+    ],
+    [
+     0.06275174999999854,
+     2.5,
+     "void cutlass::Kernel2<cutlass_80_tensorop_c1688gemm_64x128_16x4_tn_align1>(cutlass_80_tensorop_c1688gemm_64x128_16x4_tn_align1::Params)"
+    ],
+    [
+     0.06250325000002749,
+     24.0,
+     "void at::native::elementwise_kernel<128, 2, at::native::gpu_kernel_impl_nocast<at::native::direct_copy_kernel_cuda(at::TensorIteratorBase&)::{lambda()#3}::opera"
+    ],
+    [
+     0.04622425000001567,
+     2.25,
+     "void cutlass::Kernel2<cutlass_80_tensorop_c1688gemm_64x64_16x4_nh_align1>(cutlass_80_tensorop_c1688gemm_64x64_16x4_nh_align1::Params)"
+    ],
+    [
+     0.04567924999998831,
+     13.5,
+     "void cublasLt::splitKreduce_kernel<32, 16, int, float2, float2, float2, float2, false, float2, float2, float2, true, false, false>(cublasLt::cublasSplitKParams<"
+    ],
+    [
+     0.044103500000005055,
+     44.0,
+     "void at::native::vectorized_elementwise_kernel<4, at::native::CUDAFunctorOnSelf_add<float>, std::array<char*, 2ul> >(int, at::native::CUDAFunctorOnSelf_add<floa"
+    ],
+    [
+     0.04310300000001621,
+     24.0,
+     "void at::native::vectorized_elementwise_kernel<2, at::native::(anonymous namespace)::complex_kernel_cuda(at::TensorIterator&)::{lambda()#1}::operator()() const:"
+    ],
+    [
+     0.041735250000035196,
+     24.0,
+     "void (anonymous namespace)::indexing_backward_kernel<float, 4>(long const*, long const*, float const*, float*, long, long, long, long, bool)"
+    ],
+    [
+     0.03998424999998997,
+     4.0,
+     "void at::native::elementwise_kernel<128, 2, at::native::gpu_kernel_impl_nocast<at::native::AUnaryFunctor<c10::complex<float>, c10::complex<float>, c10::complex<"
+    ],
+    [
+     0.03802299999995591,
+     32.0,
+     "void at::native::elementwise_kernel<128, 2, at::native::gpu_kernel_impl_nocast<at::native::(anonymous namespace)::pow_tensor_scalar_kernel_impl<float, float>(at"
+    ],
+    [
+     0.03777549999998428,
+     7.25,
+     "void cutlass::Kernel2<cutlass_80_tensorop_s1688gemm_64x64_16x6_nt_align1>(cutlass_80_tensorop_s1688gemm_64x64_16x6_nt_align1::Params)"
+    ],
+    [
+     0.03616825000000108,
+     4.0,
+     "void at::native::vectorized_elementwise_kernel<2, at::native::AUnaryFunctor<c10::complex<float>, c10::complex<float>, c10::complex<float>, at::native::binary_in"
+    ],
+    [
+     0.03596024999995507,
+     20.0,
+     "void at::native::vectorized_elementwise_kernel<4, at::native::BinaryFunctor<float, float, float, at::native::binary_internal::DivFunctor<float> >, std::array<ch"
+    ],
+    [
+     0.03592000000010057,
+     16.0,
+     "void cutlass::Kernel2<cutlass_80_tensorop_s1688gemm_64x64_16x6_tn_align4>(cutlass_80_tensorop_s1688gemm_64x64_16x6_tn_align4::Params)"
+    ],
+    [
+     0.035024999999998724,
+     16.0,
+     "void cutlass::Kernel2<cutlass_80_tensorop_s1688gemm_64x64_16x6_nn_align4>(cutlass_80_tensorop_s1688gemm_64x64_16x6_nn_align4::Params)"
+    ],
+    [
+     0.03484774999996989,
+     4.0,
+     "void at::native::elementwise_kernel<128, 2, at::native::gpu_kernel_impl_nocast<at::native::(anonymous namespace)::complex_kernel_cuda(at::TensorIterator&)::{lam"
+    ],
+    [
+     0.03372824999999193,
+     4.0,
+     "void cutlass::Kernel2<cutlass_80_tensorop_c1688gemm_32x64_16x4_tn_align1>(cutlass_80_tensorop_c1688gemm_32x64_16x4_tn_align1::Params)"
+    ],
+    [
+     0.03350524999997197,
+     24.0,
+     "void at::native::vectorized_elementwise_kernel<2, at::native::BUnaryFunctor<long, long, long, at::native::remainder_kernel_cuda(at::TensorIteratorBase&)::{lambd"
+    ],
+    [
+     0.03268849999999111,
+     24.0,
+     "void at::native::elementwise_kernel<128, 2, at::native::gpu_kernel_impl_nocast<at::native::CUDAFunctor_add<c10::complex<float> > >(at::TensorIteratorBase&, at::"
+    ],
+    [
+     0.032144249999999375,
+     4.0,
+     "void at::native::reduce_kernel<256, 2, at::native::ReduceOp<float, at::native::func_wrapper_t<float, at::native::sum_functor<float, float, float>::operator()(at"
+    ],
+    [
+     0.03057625000000462,
+     24.0,
+     "void at::native::vectorized_elementwise_kernel<2, at::native::BUnaryFunctor<long, long, long, at::native::binary_internal::div_trunc_kernel_cuda(at::TensorItera"
+    ],
+    [
+     0.02806400000000576,
+     0.75,
+     "void cutlass::Kernel2<cutlass_80_tensorop_s1688gemm_64x256_16x4_nn_align1>(cutlass_80_tensorop_s1688gemm_64x256_16x4_nn_align1::Params)"
+    ],
+    [
+     0.02776050000000396,
+     0.75,
+     "void cutlass::Kernel2<cutlass_80_tensorop_s1688gemm_64x256_16x4_tn_align1>(cutlass_80_tensorop_s1688gemm_64x256_16x4_tn_align1::Params)"
+    ],
+    [
+     0.026639999999984867,
+     1.75,
+     "void cutlass::Kernel2<cutlass_80_tensorop_c1688gemm_64x64_16x4_nn_align1>(cutlass_80_tensorop_c1688gemm_64x64_16x4_nn_align1::Params)"
+    ],
+    [
+     0.026288499999979422,
+     16.0,
+     "void at::native::vectorized_elementwise_kernel<4, at::native::cos_kernel_cuda(at::TensorIteratorBase&)::{lambda()#2}::operator()() const::{lambda()#2}::operator"
+    ],
+    [
+     0.026247999999981404,
+     3.0,
+     "void cutlass::Kernel2<cutlass_80_tensorop_s1688gemm_64x64_32x6_nn_align1>(cutlass_80_tensorop_s1688gemm_64x64_32x6_nn_align1::Params)"
+    ]
+   ]
+  },
+  "b8": {
+   "step_ms": 182.3873291015625,
+   "fwd_bwd_ms": 137.76182556152344,
+   "soap_ms": {
+    "median": 49.61753496900201,
+    "min": 39.23808003310114,
+    "max": 128.00479400902987,
+    "mean": 58.89723826549016
+   },
+   "wall_ms": 190.70545344729908,
+   "kernel_ms": 170.3860864999972,
+   "fwd_bwd_kernel_ms": 134.47655275000022,
+   "s_epoch": 7.246807230997365,
+   "GiB": 6.707958698272705,
+   "launches": 17705.25,
+   "kernels_step": [
+    [
+     30.0777115000001,
+     36.0,
+     "_cnx_b2"
+    ],
+    [
+     30.045825750000134,
+     36.0,
+     "_cnx_b1"
+    ],
+    [
+     19.791302250000058,
+     28.0,
+     "_cnx_fwd"
+    ],
+    [
+     8.633342499999854,
+     25.0,
+     "void geqr2_smem_domino_fast<float, float, 8, 512>(int, int, float*, int, float*, int*, int*)"
+    ],
+    [
+     7.388381749999891,
+     28.0,
+     "_cnx_b3"
+    ],
+    [
+     6.2424982499994845,
+     1164.0,
+     "void at::native::reduce_kernel<128, 4, at::native::ReduceOp<float, at::native::func_wrapper_t<float, at::native::sum_functor<float, float, float>::operator()(at"
+    ],
+    [
+     6.087501249999945,
+     8.0,
+     "_up_fwd"
+    ],
+    [
+     4.622535250000028,
+     8.0,
+     "_op_e"
+    ],
+    [
+     3.679399750000043,
+     4.0,
+     "_up_b3r"
+    ],
+    [
+     3.3138192499994794,
+     2015.75,
+     "void cublasLt::splitKreduce_kernel<32, 16, int, float, float, float, float, false, float, float, float, true, false, false>(cublasLt::cublasSplitKParams<float>,"
+    ],
+    [
+     2.8770115000000414,
+     8.0,
+     "_op_f"
+    ],
+    [
+     2.076411999999481,
+     780.5,
+     "void at::native::elementwise_kernel<128, 2, at::native::gpu_kernel_impl_nocast<at::native::direct_copy_kernel_cuda(at::TensorIteratorBase&)::{lambda()#3}::opera"
+    ],
+    [
+     1.8081165000000037,
+     86.75,
+     "void geqr2_smem<float, float, 8, 5, 5>(int, int, float*, unsigned long, float*, int)"
+    ],
+    [
+     1.747399749999985,
+     8.0,
+     "_op_d"
+    ],
+    [
+     1.6255107499990027,
+     1498.0,
+     "void at::native::vectorized_elementwise_kernel<4, at::native::CUDAFunctor_add<float>, std::array<char*, 3ul> >(int, at::native::CUDAFunctor_add<float>, std::arr"
+    ],
+    [
+     1.5875500000000065,
+     6.75,
+     "void cutlass::Kernel2<cutlass_80_tensorop_c1688gemm_32x64_16x4_nn_align1>(cutlass_80_tensorop_c1688gemm_32x64_16x4_nn_align1::Params)"
+    ],
+    [
+     1.4914132499999624,
+     4.0,
+     "_up_b3d"
+    ],
+    [
+     1.3878585000001058,
+     499.0,
+     "void cutlass::Kernel2<cutlass_80_tensorop_s1688gemm_64x64_16x6_nt_align1>(cutlass_80_tensorop_s1688gemm_64x64_16x6_nt_align1::Params)"
+    ],
+    [
+     1.3549677499999948,
+     8.0,
+     "_op_b"
+    ],
+    [
+     1.26725399999999,
+     4.0,
+     "void at::native::(anonymous namespace)::RowwiseMomentsCUDAKernel<float>(long, float, float const*, float*, float*)"
+    ],
+    [
+     1.1964227500001434,
+     485.0,
+     "void cutlass::Kernel2<cutlass_80_tensorop_s1688gemm_64x64_16x6_nt_align4>(cutlass_80_tensorop_s1688gemm_64x64_16x6_nt_align4::Params)"
+    ],
+    [
+     1.1945794999998034,
+     288.25,
+     "void sgemm_largek_lds64<false, false, 5, 5, 4, 4, 4, 32>(float*, float const*, float const*, int, int, int, int, int, int, float const*, float const*, float, fl"
+    ],
+    [
+     1.1823052499996907,
+     419.0,
+     "void cutlass::Kernel2<cutlass_80_tensorop_s1688gemm_64x64_16x6_tt_align1>(cutlass_80_tensorop_s1688gemm_64x64_16x6_tt_align1::Params)"
+    ],
+    [
+     1.1165665000000735,
+     49.5,
+     "void geqr2_smem<float, float, 8, 6, 4>(int, int, float*, unsigned long, float*, int)"
+    ],
+    [
+     1.0968119999998163,
+     254.25,
+     "void sgemm_largek_lds64<true, false, 5, 5, 4, 4, 4, 34>(float*, float const*, float const*, int, int, int, int, int, int, float const*, float const*, float, flo"
+    ],
+    [
+     1.0617555000000265,
+     4.0,
+     "_up_g"
+    ],
+    [
+     1.0145385000000735,
+     8.0,
+     "_op_c"
+    ],
+    [
+     0.9367789999995113,
+     744.0,
+     "void at::native::vectorized_elementwise_kernel<4, at::native::AUnaryFunctor<float, float, float, at::native::binary_internal::MulFunctor<float> >, std::array<ch"
+    ],
+    [
+     0.8092259999999828,
+     4.0,
+     "void at::native::elementwise_kernel<128, 2, at::native::gpu_kernel_impl_nocast<at::native::mse_backward_cuda_kernel(at::TensorIterator&, c10::Scalar const&)::{l"
+    ],
+    [
+     0.7916182499999049,
+     369.0,
+     "void cutlass::Kernel2<cutlass_80_tensorop_s1688gemm_64x64_16x6_tt_align4>(cutlass_80_tensorop_s1688gemm_64x64_16x6_tt_align4::Params)"
+    ],
+    [
+     0.7774652500000149,
+     8.0,
+     "_op_a"
+    ],
+    [
+     0.7761937500000153,
+     4.0,
+     "void at::native::vectorized_elementwise_kernel<4, at::native::mse_kernel_cuda(at::TensorIteratorBase&)::{lambda()#1}::operator()() const::{lambda()#2}::operator"
+    ],
+    [
+     0.7538945000000249,
+     5.75,
+     "void cutlass::Kernel2<cutlass_80_tensorop_c1688gemm_32x64_16x4_nh_align1>(cutlass_80_tensorop_c1688gemm_32x64_16x4_nh_align1::Params)"
+    ],
+    [
+     0.6852372499997946,
+     520.0,
+     "void at::native::vectorized_elementwise_kernel<4, at::native::(anonymous namespace)::lerp_scalar_kernel(at::TensorIteratorBase&, c10::Scalar const&)::{lambda()#"
+    ],
+    [
+     0.68013650000065,
+     484.0,
+     "void at::native::vectorized_elementwise_kernel<4, at::native::FillFunctor<float>, std::array<char*, 1ul> >(int, at::native::FillFunctor<float>, std::array<char*"
+    ],
+    [
+     0.6304532500000524,
+     106.0,
+     "void at::native::elementwise_kernel<128, 2, at::native::gpu_kernel_impl_nocast<at::native::CUDAFunctor_add<float> >(at::TensorIteratorBase&, at::native::CUDAFun"
+    ],
+    [
+     0.6181254999996599,
+     416.0,
+     "void gemmk1_kernel<int, float, 256, 5, true, false, false, false, cublasGemvTensorStridedBatched<float const>, cublasGemvTensorStridedBatched<float const>, cubl"
+    ],
+    [
+     0.5912025000000852,
+     555.0,
+     "Memcpy DtoD (Device -> Device)"
+    ],
+    [
+     0.566199250000136,
+     48.25,
+     "void larft_T_64<float>(int, float*, int, long, float const*, long)"
+    ],
+    [
+     0.5648824999999897,
+     6.5,
+     "void cutlass::Kernel2<cutlass_80_tensorop_s1688gemm_128x256_16x3_nn_align1>(cutlass_80_tensorop_s1688gemm_128x256_16x3_nn_align1::Params)"
+    ],
+    [
+     0.5614962499998151,
+     348.0,
+     "void at::native::vectorized_elementwise_kernel<4, at::native::BinaryFunctor<float, float, float, at::native::binary_internal::DivFunctor<float> >, std::array<ch"
+    ],
+    [
+     0.5553377499999435,
+     6.5,
+     "void cutlass::Kernel2<cutlass_80_tensorop_s1688gemm_128x256_16x3_tn_align1>(cutlass_80_tensorop_s1688gemm_128x256_16x3_tn_align1::Params)"
+    ],
+    [
+     0.5245047499993685,
+     671.25,
+     "Memset (Device)"
+    ],
+    [
+     0.4852475000000004,
+     4.0,
+     "void cutlass::Kernel2<cutlass_80_tensorop_s1688gemm_64x64_32x6_nt_align1>(cutlass_80_tensorop_s1688gemm_64x64_32x6_nt_align1::Params)"
+    ],
+    [
+     0.46752974999999153,
+     4.0,
+     "void at::native::(anonymous namespace)::ComputeInternalGradientsCUDAKernel<float>(long, float const*, float const*, at::AccumulateType<float, true>::type*, at::"
+    ],
+    [
+     0.40089649999998234,
+     344.0,
+     "void at::native::vectorized_elementwise_kernel<4, at::native::sqrt_kernel_cuda(at::TensorIteratorBase&)::{lambda()#2}::operator()() const::{lambda()#2}::operato"
+    ],
+    [
+     0.39501674999971875,
+     120.25,
+     "void larft_T_32<float, 1024>(int, float*, int, long, float const*, long)"
+    ],
+    [
+     0.38876400000034483,
+     32.75,
+     "void larft_T_64_batch<float>(int, float*, int, long, float const*, long)"
+    ],
+    [
+     0.38044575000005604,
+     60.0,
+     "void at::native::reduce_kernel<512, 1, at::native::ReduceOp<float, at::native::func_wrapper_t<float, at::native::sum_functor<float, float, float>::operator()(at"
+    ],
+    [
+     0.38005274999997346,
+     4.0,
+     "void at::native::elementwise_kernel<128, 2, at::native::gpu_kernel_impl_nocast<at::native::(anonymous namespace)::GroupNormBackwardKernelImplInternal<float>(at:"
+    ],
+    [
+     0.36032749999967517,
+     372.0,
+     "void at::native::vectorized_elementwise_kernel<4, at::native::CUDAFunctorOnSelf_add<float>, std::array<char*, 2ul> >(int, at::native::CUDAFunctorOnSelf_add<floa"
+    ],
+    [
+     0.35596975000014286,
+     155.25,
+     "void cutlass::Kernel2<cutlass_80_tensorop_s1688gemm_64x64_16x6_tn_align4>(cutlass_80_tensorop_s1688gemm_64x64_16x6_tn_align4::Params)"
+    ],
+    [
+     0.34036525000013595,
+     7.75,
+     "void cutlass::Kernel2<cutlass_80_tensorop_s1688gemm_64x256_16x4_tn_align4>(cutlass_80_tensorop_s1688gemm_64x256_16x4_tn_align4::Params)"
+    ],
+    [
+     0.3368312499996391,
+     406.25,
+     "void scal_kernel<float, float, 1, true, 6, 5, 5, 3>(cublasTransposeParams<float>, float const*, float*, float const*)"
+    ],
+    [
+     0.316380999999994,
+     328.0,
+     "void at::native::vectorized_elementwise_kernel<4, at::native::(anonymous namespace)::pow_tensor_scalar_kernel_impl<float, float>(at::TensorIteratorBase&, float)"
+    ],
+    [
+     0.31519825000002616,
+     126.0,
+     "void at::native::index_elementwise_kernel<128, 4, at::native::gpu_index_kernel<at::native::index_kernel_impl<at::native::OpaqueType<4> >(at::TensorIteratorBase&"
+    ],
+    [
+     0.3036677500000733,
+     24.25,
+     "void cutlass::Kernel2<cutlass_80_tensorop_s1688gemm_128x128_32x3_nt_align1>(cutlass_80_tensorop_s1688gemm_128x128_32x3_nt_align1::Params)"
+    ],
+    [
+     0.296807499999748,
+     24.0,
+     "void cutlass::Kernel2<cutlass_80_tensorop_s1688gemm_128x128_32x3_tt_align1>(cutlass_80_tensorop_s1688gemm_128x128_32x3_tt_align1::Params)"
+    ],
+    [
+     0.2754352500000314,
+     4.0,
+     "void at::native::reduce_kernel<512, 1, at::native::ReduceOp<float, at::native::MeanOps<float, float, float, float>, unsigned int, float, 4, 4> >(at::native::Red"
+    ],
+    [
+     0.26515650000003915,
+     114.5,
+     "void cutlass::Kernel2<cutlass_80_tensorop_s1688gemm_64x64_16x6_nn_align4>(cutlass_80_tensorop_s1688gemm_64x64_16x6_nn_align4::Params)"
+    ],
+    [
+     0.2621869999998198,
+     44.0,
+     "void at::native::vectorized_elementwise_kernel<2, at::native::conj_kernel_cuda(at::TensorIteratorBase&)::{lambda()#2}::operator()() const::{lambda()#12}::operat"
+    ],
+    [
+     0.25740250000002834,
+     66.0,
+     "void cutlass::Kernel2<cutlass_80_tensorop_s1688gemm_64x64_16x6_nn_align1>(cutlass_80_tensorop_s1688gemm_64x64_16x6_nn_align1::Params)"
+    ],
+    [
+     0.24479449999998906,
+     16.0,
+     "void cutlass::Kernel2<cutlass_80_tensorop_s1688gemm_128x256_16x3_nt_align1>(cutlass_80_tensorop_s1688gemm_128x256_16x3_nt_align1::Params)"
+    ],
+    [
+     0.24115649999995367,
+     16.0,
+     "void cutlass::Kernel2<cutlass_80_tensorop_s1688gemm_128x256_16x3_tt_align1>(cutlass_80_tensorop_s1688gemm_128x256_16x3_tt_align1::Params)"
+    ],
+    [
+     0.24112900000003584,
+     81.25,
+     "void cutlass::Kernel2<cutlass_80_tensorop_s1688gemm_64x64_16x6_tn_align1>(cutlass_80_tensorop_s1688gemm_64x64_16x6_tn_align1::Params)"
+    ],
+    [
+     0.23803574999958801,
+     306.0,
+     "copy_info_kernel(int, int*)"
+    ],
+    [
+     0.22989975000024657,
+     64.0,
+     "void at::native::elementwise_kernel<128, 4, at::native::gpu_kernel_impl<at::native::BinaryFunctor<c10::complex<float>, c10::complex<float>, c10::complex<float>,"
+    ],
+    [
+     0.22869074999995473,
+     4.0,
+     "void at::native::elementwise_kernel<128, 2, at::native::gpu_kernel_impl_nocast<at::native::(anonymous namespace)::GroupNormKernelImplInternal<float>(at::Tensor "
+    ],
+    [
+     0.22331600000004984,
+     141.25,
+     "std::enable_if<!(false), void>::type internal::gemvx::kernel<int, int, float, float, float, float, false, true, false, false, 7, false, cublasGemvParamsEx<int, "
+    ],
+    [
+     0.22083200000008218,
+     15.25,
+     "void at::native::radixSortKVInPlace<-2, -1, 32, 32, float, long, unsigned int>(at::cuda::detail::TensorInfo<float, unsigned int>, unsigned int, unsigned int, un"
+    ],
+    [
+     0.2177452499999199,
+     18.0,
+     "void geqr2_smem<float, float, 8, 7, 3>(int, int, float*, unsigned long, float*, int)"
+    ],
+    [
+     0.20290675000001504,
+     16.0,
+     "void at::native::vectorized_elementwise_kernel<2, at::native::BinaryFunctor<c10::complex<float>, c10::complex<float>, c10::complex<float>, at::native::binary_in"
+    ],
+    [
+     0.18601799999987997,
+     136.25,
+     "void scal_kernel<float, float, 1, false, 6, 5, 5, 3>(cublasTransposeParams<float>, float const*, float*, float const*)"
+    ],
+    [
+     0.1834725000001673,
+     139.0,
+     "void at::native::elementwise_kernel<128, 2, at::native::gpu_kernel_impl_nocast<at::native::BinaryFunctor<float, float, float, at::native::binary_internal::MulFu"
+    ],
+    [
+     0.17718375000028755,
+     40.0,
+     "void at::native::radixSortKVInPlace<-2, -1, 32, 4, float, long, unsigned int>(at::cuda::detail::TensorInfo<float, unsigned int>, unsigned int, unsigned int, uns"
+    ],
+    [
+     0.16991699999998036,
+     4.75,
+     "void cutlass::Kernel2<cutlass_80_tensorop_s1688gemm_64x256_16x4_nn_align4>(cutlass_80_tensorop_s1688gemm_64x256_16x4_nn_align4::Params)"
+    ],
+    [
+     0.1675187500003667,
+     102.0,
+     "void at::native::triu_tril_kernel<float, int, true, 2, false>(at::cuda::detail::TensorInfo<float, int>, at::cuda::detail::TensorInfo<float const, int>, long, lo"
+    ],
+    [
+     0.16508349999997882,
+     204.0,
+     "void at::native::vectorized_elementwise_kernel<4, at::native::FillFunctor<int>, std::array<char*, 1ul> >(int, at::native::FillFunctor<int>, std::array<char*, 1u"
+    ],
+    [
+     0.1625582499999925,
+     8.0,
+     "void regular_fft<270u, EPT<9u, 10u>, 8u, 4u, (padding_t)6, (twiddle_t)0, (loadstore_modifier_t)2, (layout_t)1, unsigned int, float, HostConfigPlaceholder>(kerne"
+    ],
+    [
+     0.16100375000001804,
+     40.25,
+     "void cutlass::Kernel2<cutlass_80_simt_sgemm_128x32_8x5_nn_align1>(cutlass_80_simt_sgemm_128x32_8x5_nn_align1::Params)"
+    ]
+   ],
+   "kernels_fwd_bwd": [
+    [
+     30.24132475,
+     36.0,
+     "_cnx_b2"
+    ],
+    [
+     30.115093250000076,
+     36.0,
+     "_cnx_b1"
+    ],
+    [
+     19.87453375000008,
+     28.0,
+     "_cnx_fwd"
+    ],
+    [
+     7.416825500000056,
+     28.0,
+     "_cnx_b3"
+    ],
+    [
+     6.096953999999955,
+     8.0,
+     "_up_fwd"
+    ],
+    [
+     4.983744250000009,
+     436.0,
+     "void at::native::reduce_kernel<128, 4, at::native::ReduceOp<float, at::native::func_wrapper_t<float, at::native::sum_functor<float, float, float>::operator()(at"
+    ],
+    [
+     4.62617099999994,
+     8.0,
+     "_op_e"
+    ],
+    [
+     3.683804000000002,
+     4.0,
+     "_up_b3r"
+    ],
+    [
+     2.8844752499999804,
+     8.0,
+     "_op_f"
+    ],
+    [
+     1.7495977499999962,
+     8.0,
+     "_op_d"
+    ],
+    [
+     1.6914122499999356,
+     498.0,
+     "void at::native::elementwise_kernel<128, 2, at::native::gpu_kernel_impl_nocast<at::native::direct_copy_kernel_cuda(at::TensorIteratorBase&)::{lambda()#3}::opera"
+    ],
+    [
+     1.6174987500000015,
+     6.5,
+     "void cutlass::Kernel2<cutlass_80_tensorop_c1688gemm_32x64_16x4_nn_align1>(cutlass_80_tensorop_c1688gemm_32x64_16x4_nn_align1::Params)"
+    ],
+    [
+     1.4921682500000215,
+     4.0,
+     "_up_b3d"
+    ],
+    [
+     1.3536342499999554,
+     8.0,
+     "_op_b"
+    ],
+    [
+     1.2643590000000158,
+     4.0,
+     "void at::native::(anonymous namespace)::RowwiseMomentsCUDAKernel<float>(long, float, float const*, float*, float*)"
+    ],
+    [
+     1.0655282499999739,
+     4.0,
+     "_up_g"
+    ],
+    [
+     1.0537422499999949,
+     5.75,
+     "void cutlass::Kernel2<cutlass_80_tensorop_c1688gemm_32x64_16x4_nh_align1>(cutlass_80_tensorop_c1688gemm_32x64_16x4_nh_align1::Params)"
+    ],
+    [
+     1.0152832499999558,
+     8.0,
+     "_op_c"
+    ],
+    [
+     0.8203774999999923,
+     4.0,
+     "void at::native::elementwise_kernel<128, 2, at::native::gpu_kernel_impl_nocast<at::native::mse_backward_cuda_kernel(at::TensorIterator&, c10::Scalar const&)::{l"
+    ],
+    [
+     0.7798502500000434,
+     8.0,
+     "_op_a"
+    ],
+    [
+     0.7792187499999687,
+     4.0,
+     "void at::native::vectorized_elementwise_kernel<4, at::native::mse_kernel_cuda(at::TensorIteratorBase&)::{lambda()#1}::operator()() const::{lambda()#2}::operator"
+    ],
+    [
+     0.6791357500002135,
+     484.0,
+     "void at::native::vectorized_elementwise_kernel<4, at::native::FillFunctor<float>, std::array<char*, 1ul> >(int, at::native::FillFunctor<float>, std::array<char*"
+    ],
+    [
+     0.6448567499999543,
+     106.0,
+     "void at::native::elementwise_kernel<128, 2, at::native::gpu_kernel_impl_nocast<at::native::CUDAFunctor_add<float> >(at::TensorIteratorBase&, at::native::CUDAFun"
+    ],
+    [
+     0.6058390000000063,
+     7.0,
+     "void cutlass::Kernel2<cutlass_80_tensorop_s1688gemm_128x256_16x3_nn_align1>(cutlass_80_tensorop_s1688gemm_128x256_16x3_nn_align1::Params)"
+    ],
+    [
+     0.5972712499999956,
+     7.0,
+     "void cutlass::Kernel2<cutlass_80_tensorop_s1688gemm_128x256_16x3_tn_align1>(cutlass_80_tensorop_s1688gemm_128x256_16x3_tn_align1::Params)"
+    ],
+    [
+     0.48673425000002046,
+     4.0,
+     "void cutlass::Kernel2<cutlass_80_tensorop_s1688gemm_64x64_32x6_nt_align1>(cutlass_80_tensorop_s1688gemm_64x64_32x6_nt_align1::Params)"
+    ],
+    [
+     0.465269750000024,
+     4.0,
+     "void at::native::(anonymous namespace)::ComputeInternalGradientsCUDAKernel<float>(long, float const*, float const*, at::AccumulateType<float, true>::type*, at::"
+    ],
+    [
+     0.38193824999996273,
+     60.0,
+     "void at::native::reduce_kernel<512, 1, at::native::ReduceOp<float, at::native::func_wrapper_t<float, at::native::sum_functor<float, float, float>::operator()(at"
+    ],
+    [
+     0.3759702499999794,
+     4.0,
+     "void at::native::elementwise_kernel<128, 2, at::native::gpu_kernel_impl_nocast<at::native::(anonymous namespace)::GroupNormBackwardKernelImplInternal<float>(at:"
+    ],
+    [
+     0.3575237499999771,
+     8.25,
+     "void cutlass::Kernel2<cutlass_80_tensorop_s1688gemm_64x256_16x4_tn_align4>(cutlass_80_tensorop_s1688gemm_64x256_16x4_tn_align4::Params)"
+    ],
+    [
+     0.2818060000000328,
+     4.0,
+     "void at::native::reduce_kernel<512, 1, at::native::ReduceOp<float, at::native::MeanOps<float, float, float, float>, unsigned int, float, 4, 4> >(at::native::Red"
+    ],
+    [
+     0.2765074999998669,
+     208.0,
+     "Memcpy DtoD (Device -> Device)"
+    ],
+    [
+     0.2611739999999982,
+     44.0,
+     "void at::native::vectorized_elementwise_kernel<2, at::native::conj_kernel_cuda(at::TensorIteratorBase&)::{lambda()#2}::operator()() const::{lambda()#12}::operat"
+    ],
+    [
+     0.2351427499999745,
+     20.0,
+     "void cutlass::Kernel2<cutlass_80_tensorop_s1688gemm_64x64_16x6_nt_align4>(cutlass_80_tensorop_s1688gemm_64x64_16x6_nt_align4::Params)"
+    ],
+    [
+     0.23088700000007042,
+     64.0,
+     "void at::native::elementwise_kernel<128, 4, at::native::gpu_kernel_impl<at::native::BinaryFunctor<c10::complex<float>, c10::complex<float>, c10::complex<float>,"
+    ],
+    [
+     0.22785700000000064,
+     4.0,
+     "void at::native::elementwise_kernel<128, 2, at::native::gpu_kernel_impl_nocast<at::native::(anonymous namespace)::GroupNormKernelImplInternal<float>(at::Tensor "
+    ],
+    [
+     0.21024725000000144,
+     186.0,
+     "void at::native::vectorized_elementwise_kernel<4, at::native::CUDAFunctor_add<float>, std::array<char*, 3ul> >(int, at::native::CUDAFunctor_add<float>, std::arr"
+    ],
+    [
+     0.20009599999995703,
+     16.0,
+     "void at::native::vectorized_elementwise_kernel<2, at::native::BinaryFunctor<c10::complex<float>, c10::complex<float>, c10::complex<float>, at::native::binary_in"
+    ],
+    [
+     0.18653775000010456,
+     140.0,
+     "void at::native::elementwise_kernel<128, 2, at::native::gpu_kernel_impl_nocast<at::native::BinaryFunctor<float, float, float, at::native::binary_internal::MulFu"
+    ],
+    [
+     0.1701694999999663,
+     4.75,
+     "void cutlass::Kernel2<cutlass_80_tensorop_s1688gemm_64x256_16x4_nn_align4>(cutlass_80_tensorop_s1688gemm_64x256_16x4_nn_align4::Params)"
+    ],
+    [
+     0.16515474999999616,
+     8.0,
+     "void regular_fft<270u, EPT<9u, 10u>, 8u, 4u, (padding_t)6, (twiddle_t)0, (loadstore_modifier_t)2, (layout_t)1, unsigned int, float, HostConfigPlaceholder>(kerne"
+    ],
+    [
+     0.13478675000000112,
+     4.0,
+     "void at::native::(anonymous namespace)::CatArrayBatchedCopy<at::native::(anonymous namespace)::OpaqueType<4u>, unsigned int, 4, 64, 64>(at::native::(anonymous n"
+    ],
+    [
+     0.12362699999996403,
+     57.5,
+     "void cublasLt::splitKreduce_kernel<32, 16, int, float, float, float, float, false, float, float, float, true, false, false>(cublasLt::cublasSplitKParams<float>,"
+    ],
+    [
+     0.12171475000004023,
+     88.0,
+     "void at::native::vectorized_elementwise_kernel<4, at::native::AUnaryFunctor<float, float, float, at::native::binary_internal::MulFunctor<float> >, std::array<ch"
+    ],
+    [
+     0.11424500000001553,
+     12.0,
+     "void at::native::reduce_kernel<128, 4, at::native::ReduceOp<float, at::native::NormTwoOps<float, float, float>, unsigned int, float, 4, 4> >(at::native::ReduceO"
+    ],
+    [
+     0.11335450000004221,
+     24.0,
+     "void at_cuda_detail::cub::DeviceRadixSortSingleTileKernel<at_cuda_detail::cub::DeviceRadixSortPolicy<long, at::cuda::cub::detail::OpaqueType<8>, unsigned long l"
+    ],
+    [
+     0.11176450000017843,
+     80.0,
+     "void at::native::elementwise_kernel<128, 2, at::native::gpu_kernel_impl_nocast<at::native::BinaryFunctor<float, float, float, at::native::binary_internal::DivFu"
+    ],
+    [
+     0.09539200000000188,
+     2.75,
+     "void cutlass::Kernel2<cutlass_80_tensorop_s1688gemm_128x256_16x3_tn_align4>(cutlass_80_tensorop_s1688gemm_128x256_16x3_tn_align4::Params)"
+    ],
+    [
+     0.08345999999997639,
+     103.5,
+     "Memset (Device)"
+    ],
+    [
+     0.07919575000007353,
+     11.75,
+     "void cutlass::Kernel2<cutlass_80_tensorop_c1688gemm_32x32_16x4_nn_align1>(cutlass_80_tensorop_c1688gemm_32x32_16x4_nn_align1::Params)"
+    ],
+    [
+     0.079020500000016,
+     4.0,
+     "void regular_fft_r2c<480u, EPT<5u, 8u, 12u>, 1u, 16u, (padding_t)14, (twiddle_t)0, (loadstore_modifier_t)2, (layout_t)0, unsigned int, float, HostConfigPlacehol"
+    ],
+    [
+     0.07292649999998799,
+     4.0,
+     "void regular_fft_c2r<480u, EPT<5u, 8u, 12u>, 1u, 16u, (padding_t)14, (twiddle_t)0, (loadstore_modifier_t)2, (layout_t)0, unsigned int, float, HostConfigPlacehol"
+    ],
+    [
+     0.06295799999996347,
+     24.0,
+     "void at::native::index_elementwise_kernel<128, 4, at::native::gpu_index_kernel<at::native::index_kernel_impl<at::native::OpaqueType<4> >(at::TensorIteratorBase&"
+    ],
+    [
+     0.0627902499999335,
+     24.0,
+     "void at::native::elementwise_kernel<128, 2, at::native::gpu_kernel_impl_nocast<at::native::direct_copy_kernel_cuda(at::TensorIteratorBase&)::{lambda()#3}::opera"
+    ],
+    [
+     0.06261449999999513,
+     2.5,
+     "void cutlass::Kernel2<cutlass_80_tensorop_c1688gemm_64x128_16x4_tn_align1>(cutlass_80_tensorop_c1688gemm_64x128_16x4_tn_align1::Params)"
+    ],
+    [
+     0.051806000000010496,
+     4.0,
+     "void cutlass::Kernel2<cutlass_80_tensorop_s1688gemm_64x128_32x3_nt_align4>(cutlass_80_tensorop_s1688gemm_64x128_32x3_nt_align4::Params)"
+    ],
+    [
+     0.04602325000006624,
+     16.75,
+     "void cutlass::Kernel2<cutlass_80_tensorop_s1688gemm_64x64_16x6_tn_align4>(cutlass_80_tensorop_s1688gemm_64x64_16x6_tn_align4::Params)"
+    ],
+    [
+     0.04559824999995908,
+     2.25,
+     "void cutlass::Kernel2<cutlass_80_tensorop_c1688gemm_64x64_16x4_nh_align1>(cutlass_80_tensorop_c1688gemm_64x64_16x4_nh_align1::Params)"
+    ],
+    [
+     0.04543150000007154,
+     13.5,
+     "void cublasLt::splitKreduce_kernel<32, 16, int, float2, float2, float2, float2, false, float2, float2, float2, true, false, false>(cublasLt::cublasSplitKParams<"
+    ],
+    [
+     0.04340675000000624,
+     24.0,
+     "void at::native::vectorized_elementwise_kernel<2, at::native::(anonymous namespace)::complex_kernel_cuda(at::TensorIterator&)::{lambda()#1}::operator()() const:"
+    ],
+    [
+     0.0433897499999016,
+     44.0,
+     "void at::native::vectorized_elementwise_kernel<4, at::native::CUDAFunctorOnSelf_add<float>, std::array<char*, 2ul> >(int, at::native::CUDAFunctorOnSelf_add<floa"
+    ],
+    [
+     0.04171075000010387,
+     24.0,
+     "void (anonymous namespace)::indexing_backward_kernel<float, 4>(long const*, long const*, float const*, float*, long, long, long, long, bool)"
+    ],
+    [
+     0.03975049999998555,
+     4.0,
+     "void at::native::elementwise_kernel<128, 2, at::native::gpu_kernel_impl_nocast<at::native::AUnaryFunctor<c10::complex<float>, c10::complex<float>, c10::complex<"
+    ],
+    [
+     0.038142999999924994,
+     32.0,
+     "void at::native::elementwise_kernel<128, 2, at::native::gpu_kernel_impl_nocast<at::native::(anonymous namespace)::pow_tensor_scalar_kernel_impl<float, float>(at"
+    ],
+    [
+     0.0366625000000522,
+     16.75,
+     "void cutlass::Kernel2<cutlass_80_tensorop_s1688gemm_64x64_16x6_nn_align4>(cutlass_80_tensorop_s1688gemm_64x64_16x6_nn_align4::Params)"
+    ],
+    [
+     0.036350999999983286,
+     20.0,
+     "void at::native::vectorized_elementwise_kernel<4, at::native::BinaryFunctor<float, float, float, at::native::binary_internal::DivFunctor<float> >, std::array<ch"
+    ],
+    [
+     0.036254750000017336,
+     4.0,
+     "void at::native::vectorized_elementwise_kernel<2, at::native::AUnaryFunctor<c10::complex<float>, c10::complex<float>, c10::complex<float>, at::native::binary_in"
+    ],
+    [
+     0.03602224999996451,
+     7.25,
+     "void cutlass::Kernel2<cutlass_80_tensorop_s1688gemm_64x64_16x6_nt_align1>(cutlass_80_tensorop_s1688gemm_64x64_16x6_nt_align1::Params)"
+    ],
+    [
+     0.03575074999997287,
+     7.5,
+     "void cutlass::Kernel2<cutlass_80_tensorop_s1688gemm_64x64_16x6_nn_align1>(cutlass_80_tensorop_s1688gemm_64x64_16x6_nn_align1::Params)"
+    ],
+    [
+     0.03489500000002147,
+     4.0,
+     "void at::native::elementwise_kernel<128, 2, at::native::gpu_kernel_impl_nocast<at::native::(anonymous namespace)::complex_kernel_cuda(at::TensorIterator&)::{lam"
+    ],
+    [
+     0.033871250000008214,
+     4.0,
+     "void cutlass::Kernel2<cutlass_80_tensorop_c1688gemm_32x64_16x4_tn_align1>(cutlass_80_tensorop_c1688gemm_32x64_16x4_tn_align1::Params)"
+    ],
+    [
+     0.03367800000004627,
+     24.0,
+     "void at::native::vectorized_elementwise_kernel<2, at::native::BUnaryFunctor<long, long, long, at::native::remainder_kernel_cuda(at::TensorIteratorBase&)::{lambd"
+    ],
+    [
+     0.032606749999937165,
+     24.0,
+     "void at::native::elementwise_kernel<128, 2, at::native::gpu_kernel_impl_nocast<at::native::CUDAFunctor_add<c10::complex<float> > >(at::TensorIteratorBase&, at::"
+    ],
+    [
+     0.030966749999992316,
+     1.75,
+     "void cutlass::Kernel2<cutlass_80_tensorop_s1688gemm_128x128_32x3_nn_align4>(cutlass_80_tensorop_s1688gemm_128x128_32x3_nn_align4::Params)"
+    ],
+    [
+     0.030654999999989743,
+     24.0,
+     "void at::native::vectorized_elementwise_kernel<2, at::native::BUnaryFunctor<long, long, long, at::native::binary_internal::div_trunc_kernel_cuda(at::TensorItera"
+    ],
+    [
+     0.028040250000012746,
+     0.75,
+     "void cutlass::Kernel2<cutlass_80_tensorop_s1688gemm_64x256_16x4_nn_align1>(cutlass_80_tensorop_s1688gemm_64x256_16x4_nn_align1::Params)"
+    ],
+    [
+     0.027934750000001257,
+     3.5,
+     "void cutlass::Kernel2<cutlass_80_tensorop_s1688gemm_128x128_32x3_nn_align1>(cutlass_80_tensorop_s1688gemm_128x128_32x3_nn_align1::Params)"
+    ],
+    [
+     0.027751999999993133,
+     0.75,
+     "void cutlass::Kernel2<cutlass_80_tensorop_s1688gemm_64x256_16x4_tn_align1>(cutlass_80_tensorop_s1688gemm_64x256_16x4_tn_align1::Params)"
+    ],
+    [
+     0.026503000000016073,
+     1.75,
+     "void cutlass::Kernel2<cutlass_80_tensorop_c1688gemm_64x64_16x4_nn_align1>(cutlass_80_tensorop_c1688gemm_64x64_16x4_nn_align1::Params)"
+    ],
+    [
+     0.02627850000002036,
+     16.0,
+     "void at::native::vectorized_elementwise_kernel<4, at::native::cos_kernel_cuda(at::TensorIteratorBase&)::{lambda()#2}::operator()() const::{lambda()#2}::operator"
+    ]
+   ]
+  }
+ },
+ "decode": {
+  "b1": {
+   "bs1": {
+    "ms": 0.597760021686554,
+    "kernel_ms": 0.5014378000000002,
+    "profiled_wall_ms": 0.5708046024665236,
+    "launches_per_call": 82.50000000000001,
+    "kernels": [
+     [
+      0.11910429999999991,
+      1.0,
+      "_cnx_fin"
+     ],
+     [
+      0.1088258,
+      1.0,
+      "_cnx_dec"
+     ],
+     [
+      0.08856669999999972,
+      4.0,
+      "_dwmlp"
+     ],
+     [
+      0.026307200000000013,
+      2.0,
+      "triton_tem_fused__to_copy_cat_clone_convolution_gelu_34"
+     ],
+     [
+      0.014396900000000153,
+      4.0,
+      "void at::native::elementwise_kernel<128, 4, at::native::gpu_kernel_impl<at::native::BinaryFunctor<c10::complex<float>, c10::complex<float>, c10::complex<float>,"
+     ],
+     [
+      0.01027529999999997,
+      1.0,
+      "triton_poi_fused_cat_convolution_33"
+     ],
+     [
+      0.009497400000000062,
+      1.0,
+      "triton_red_fused_native_group_norm_30"
+     ],
+     [
+      0.007183900000000005,
+      1.0,
+      "triton_poi_fused_native_group_norm_32"
+     ],
+     [
+      0.006924800000000004,
+      1.0,
+      "void cutlass::Kernel2<cutlass_80_tensorop_c1688gemm_32x64_16x4_tn_align1>(cutlass_80_tensorop_c1688gemm_32x64_16x4_tn_align1::Params)"
+     ],
+     [
+      0.006294500000000152,
+      6.0,
+      "void at::native::vectorized_elementwise_kernel<2, at::native::(anonymous namespace)::complex_kernel_cuda(at::TensorIterator&)::{lambda()#1}::operator()() const:"
+     ],
+     [
+      0.0061857000000000995,
+      1.0,
+      "void regular_fft<270u, EPT<9u, 10u>, 8u, 4u, (padding_t)6, (twiddle_t)0, (loadstore_modifier_t)2, (layout_t)1, unsigned int, float, HostConfigPlaceholder>(kerne"
+     ],
+     [
+      0.005907300000000134,
+      1.0,
+      "void regular_fft_c2r<480u, EPT<5u, 8u, 12u>, 1u, 16u, (padding_t)14, (twiddle_t)0, (loadstore_modifier_t)2, (layout_t)0, unsigned int, float, HostConfigPlacehol"
+     ],
+     [
+      0.00516149999999983,
+      1.0,
+      "triton_tem_fused__to_copy_add_clone_convolution_42"
+     ],
+     [
+      0.0045440000000002215,
+      2.0,
+      "void cutlass::Kernel2<cutlass_80_tensorop_c1688gemm_32x32_16x4_tn_align1>(cutlass_80_tensorop_c1688gemm_32x32_16x4_tn_align1::Params)"
+     ],
+     [
+      0.0045153000000001725,
+      1.0,
+      "triton_tem_fused_bmm_21"
+     ],
+     [
+      0.004351900000000035,
+      3.0,
+      "void at::native::elementwise_kernel<128, 2, at::native::gpu_kernel_impl_nocast<at::native::direct_copy_kernel_cuda(at::TensorIteratorBase&)::{lambda()#3}::opera"
+     ],
+     [
+      0.004105599999999958,
+      1.0,
+      "triton_tem_fused_bmm_18"
+     ],
+     [
+      0.0036670000000001667,
+      2.0,
+      "Memcpy DtoD (Device -> Device)"
+     ],
+     [
+      0.0034273000000001504,
+      1.0,
+      "triton_poi_fused_clone_29"
+     ],
+     [
+      0.003312000000000057,
+      0.9,
+      "triton_tem_fused_mm_1"
+     ],
+     [
+      0.0032800999999999247,
+      1.0,
+      "triton_poi_fused__to_copy_add_convolution_39"
+     ],
+     [
+      0.0032447000000000005,
+      1.0,
+      "void at::native::vectorized_elementwise_kernel<2, at::native::BinaryFunctor<c10::complex<float>, c10::complex<float>, c10::complex<float>, at::native::binary_in"
+     ],
+     [
+      0.003046399999999869,
+      1.0,
+      "void at::native::elementwise_kernel<128, 2, at::native::gpu_kernel_impl_nocast<at::native::(anonymous namespace)::complex_kernel_cuda(at::TensorIterator&)::{lam"
+     ],
+     [
+      0.002566400000000124,
+      1.0,
+      "void at::native::vectorized_elementwise_kernel<4, at::native::AUnaryFunctor<float, float, float, at::native::binary_internal::MulFunctor<float> >, std::array<ch"
+     ],
+     [
+      0.002265599999999938,
+      1.0,
+      "void cutlass::Kernel2<cutlass_80_tensorop_c1688gemm_32x32_16x4_tt_align1>(cutlass_80_tensorop_c1688gemm_32x32_16x4_tt_align1::Params)"
+     ],
+     [
+      0.0020608999999999697,
+      1.0,
+      "triton_red_fused_linalg_vector_norm_10"
+     ],
+     [
+      0.0019743999999999916,
+      2.0,
+      "triton_per_fused__to_copy_addmm_37"
+     ],
+     [
+      0.0019615999999999306,
+      0.9,
+      "triton_poi_fused_clone_0"
+     ],
+     [
+      0.001923100000000011,
+      2.0,
+      "void at::native::elementwise_kernel<128, 2, at::native::gpu_kernel_impl_nocast<at::native::direct_copy_kernel_cuda(at::TensorIteratorBase&)::{lambda()#3}::opera"
+     ],
+     [
+      0.0018784999999999059,
+      2.0,
+      "triton_per_fused_addmm_36"
+     ],
+     [
+      0.001856100000000015,
+      1.0,
+      "void cutlass::Kernel2<cutlass_80_wmma_tensorop_bf16_s161616gemm_bf16_32x32_64x1_tn_align2>(cutlass_80_wmma_tensorop_bf16_s161616gemm_bf16_32x32_64x1_tn_align2::"
+     ],
+     [
+      0.0018079000000000064,
+      1.0,
+      "triton_tem_fused_bmm_6"
+     ],
+     [
+      0.0015839999999999461,
+      2.0,
+      "triton_per_fused_add_pow_sqrt_sum_23"
+     ],
+     [
+      0.0015103999999998108,
+      1.0,
+      "triton_poi_fused__to_copy_clone_19"
+     ],
+     [
+      0.0013596000000000003,
+      2.0,
+      "void at::native::vectorized_elementwise_kernel<4, at::native::FillFunctor<float>, std::array<char*, 1ul> >(int, at::native::FillFunctor<float>, std::array<char*"
+     ],
+     [
+      0.0012448000000001228,
+      1.0,
+      "triton_red_fused_add_pow_sum_22"
+     ],
+     [
+      0.0012384999999999308,
+      1.0,
+      "triton_red_fused_linalg_vector_norm_14"
+     ],
+     [
+      0.001142500000000018,
+      1.0,
+      "triton_poi_fused_cat_38"
+     ],
+     [
+      0.0011393000000000258,
+      1.0,
+      "triton_poi_fused_clone_16"
+     ],
+     [
+      0.001139199999999971,
+      1.0,
+      "triton_poi_fused__to_copy_add_div_index_linalg_vector_norm_mul_rsub_4"
+     ],
+     [
+      0.001110299999999995,
+      1.0,
+      "triton_poi_fused_clone_12"
+     ],
+     [
+      0.001110299999999927,
+      1.0,
+      "triton_red_fused_add_pow_sum_28"
+     ],
+     [
+      0.0011071999999999207,
+      1.0,
+      "triton_poi_fused_add_index_mul_rsub_24"
+     ],
+     [
+      0.00110400000000011,
+      0.9,
+      "triton_red_fused_linalg_vector_norm_2"
+     ],
+     [
+      0.0010847000000000434,
+      1.0,
+      "triton_poi_fused__to_copy_add_div_linalg_vector_norm_17"
+     ],
+     [
+      0.0010593000000000189,
+      1.0,
+      "triton_tem_fused_bmm_9"
+     ],
+     [
+      0.0010592000000001008,
+      1.0,
+      "triton_red_fused_add_pow_sum_26"
+     ],
+     [
+      0.001052800000000127,
+      1.0,
+      "triton_poi_fused__to_copy_5"
+     ],
+     [
+      0.0009696999999999548,
+      1.0,
+      "triton_poi_fused_clone_7"
+     ],
+     [
+      0.0009631000000000313,
+      1.0,
+      "triton_per_fused_native_group_norm_31"
+     ],
+     [
+      0.0009567999999999643,
+      1.0,
+      "triton_poi_fused_cat_35"
+     ],
+     [
+      0.0009280999999999268,
+      0.9,
+      "void at::native::(anonymous namespace)::multi_tensor_apply_kernel<at::native::(anonymous namespace)::TensorListMetadata<2>, at::native::(anonymous namespace)::U"
+     ],
+     [
+      0.0009246999999999502,
+      1.0,
+      "triton_poi_fused__to_copy_add_div_linalg_vector_norm_13"
+     ],
+     [
+      0.0008639999999999874,
+      1.0,
+      "triton_per_fused_linalg_vector_norm_15"
+     ],
+     [
+      0.0008543999999997937,
+      1.0,
+      "triton_poi_fused_add_pow_sqrt_sum_25"
+     ],
+     [
+      0.0008352999999999041,
+      1.0,
+      "triton_per_fused_linalg_vector_norm_11"
+     ],
+     [
+      0.0008224000000000501,
+      1.0,
+      "triton_per_fused_add_pow_sqrt_sum_27"
+     ],
+     [
+      0.0008128999999999905,
+      0.9,
+      "triton_per_fused_linalg_vector_norm_3"
+     ],
+     [
+      0.0007873000000000274,
+      1.0,
+      "triton_poi_fused__to_copy_add_div_linalg_vector_norm_8"
+     ],
+     [
+      0.0007551999999999793,
+      1.0,
+      "triton_poi_fused__to_copy_20"
+     ]
+    ]
+   },
+   "bs8": {
+    "ms": 0.47806400060653687,
+    "kernel_ms": 0.47174274999999993,
+    "profiled_wall_ms": 0.4809354999451898,
+    "launches_per_call": 89.5,
+    "kernels": [
+     [
+      0.12153728750000001,
+      0.125,
+      "_cnx_fin"
+     ],
+     [
+      0.1074284624999999,
+      0.125,
+      "_cnx_dec"
+     ],
+     [
+      0.08549007499999982,
+      0.5,
+      "_dwmlp"
+     ],
+     [
+      0.030597225000000044,
+      0.125,
+      "triton_poi_fused_cat_convolution_34"
+     ],
+     [
+      0.030158024999999904,
+      0.25,
+      "triton_tem_fused__to_copy_cat_clone_convolution_gelu_35"
+     ],
+     [
+      0.015565225000000054,
+      0.125,
+      "triton_poi_fused_native_group_norm_33"
+     ],
+     [
+      0.008210387500000022,
+      0.125,
+      "triton_red_fused_native_group_norm_31"
+     ],
+     [
+      0.0071996249999999404,
+      0.125,
+      "triton_poi_fused__to_copy_add_convolution_43"
+     ],
+     [
+      0.007164399999999994,
+      0.125,
+      "triton_poi_fused_clone_30"
+     ],
+     [
+      0.006790387499999881,
+      0.125,
+      "void at::native::vectorized_elementwise_kernel<2, at::native::BinaryFunctor<c10::complex<float>, c10::complex<float>, c10::complex<float>, at::native::binary_in"
+     ],
+     [
+      0.005138812499999984,
+      0.125,
+      "triton_tem_fused__to_copy_add_clone_convolution_46"
+     ],
+     [
+      0.0044432000000000724,
+      0.125,
+      "void cutlass::Kernel2<cutlass_80_tensorop_c1688gemm_64x128_16x4_tn_align1>(cutlass_80_tensorop_c1688gemm_64x128_16x4_tn_align1::Params)"
+     ],
+     [
+      0.004262399999999937,
+      0.125,
+      "void regular_fft<270u, EPT<9u, 10u>, 8u, 4u, (padding_t)6, (twiddle_t)0, (loadstore_modifier_t)2, (layout_t)1, unsigned int, float, HostConfigPlaceholder>(kerne"
+     ],
+     [
+      0.004251600000000022,
+      0.125,
+      "void regular_fft_c2r<480u, EPT<5u, 8u, 12u>, 1u, 16u, (padding_t)14, (twiddle_t)0, (loadstore_modifier_t)2, (layout_t)0, unsigned int, float, HostConfigPlacehol"
+     ],
+     [
+      0.003300037499999843,
+      0.25,
+      "Memcpy DtoD (Device -> Device)"
+     ],
+     [
+      0.0030532000000000523,
+      0.125,
+      "void at::native::elementwise_kernel<128, 2, at::native::gpu_kernel_impl_nocast<at::native::(anonymous namespace)::complex_kernel_cuda(at::TensorIterator&)::{lam"
+     ],
+     [
+      0.002539999999999915,
+      0.125,
+      "triton_tem_fused_bmm_22"
+     ],
+     [
+      0.0024264125000001175,
+      0.1125,
+      "triton_tem_fused_mm_1"
+     ],
+     [
+      0.002051575000000037,
+      0.5,
+      "void at::native::elementwise_kernel<128, 4, at::native::gpu_kernel_impl<at::native::BinaryFunctor<c10::complex<float>, c10::complex<float>, c10::complex<float>,"
+     ],
+     [
+      0.0018947875000000463,
+      0.125,
+      "void at::native::vectorized_elementwise_kernel<4, at::native::AUnaryFunctor<float, float, float, at::native::binary_internal::MulFunctor<float> >, std::array<ch"
+     ],
+     [
+      0.0014411999999999424,
+      0.125,
+      "triton_tem_fused_bmm_19"
+     ],
+     [
+      0.0013744000000002117,
+      0.75,
+      "void at::native::vectorized_elementwise_kernel<2, at::native::(anonymous namespace)::complex_kernel_cuda(at::TensorIterator&)::{lambda()#1}::operator()() const:"
+     ],
+     [
+      0.0012616124999999896,
+      0.1125,
+      "triton_poi_fused_clone_0"
+     ],
+     [
+      0.0012120000000000247,
+      0.375,
+      "void at::native::elementwise_kernel<128, 2, at::native::gpu_kernel_impl_nocast<at::native::direct_copy_kernel_cuda(at::TensorIteratorBase&)::{lambda()#3}::opera"
+     ],
+     [
+      0.0010340000000000145,
+      0.125,
+      "void cutlass::Kernel2<cutlass_80_tensorop_c1688gemm_32x64_16x4_tn_align1>(cutlass_80_tensorop_c1688gemm_32x64_16x4_tn_align1::Params)"
+     ],
+     [
+      0.0008671874999999914,
+      0.125,
+      "triton_poi_fused__to_copy_clone_20"
+     ],
+     [
+      0.0007836249999998955,
+      0.25,
+      "triton_poi_fused__to_copy_clone_37"
+     ],
+     [
+      0.0006636124999999766,
+      0.125,
+      "triton_poi_fused_cat_36"
+     ],
+     [
+      0.0006028125000000558,
+      0.25,
+      "triton_poi_fused__to_copy_38"
+     ],
+     [
+      0.0005799999999999812,
+      0.125,
+      "void cutlass::Kernel2<cutlass_80_tensorop_c1688gemm_32x32_16x4_tn_align1>(cutlass_80_tensorop_c1688gemm_32x32_16x4_tn_align1::Params)"
+     ],
+     [
+      0.0005236124999999973,
+      0.125,
+      "triton_tem_fused_bmm_14"
+     ],
+     [
+      0.0004951749999999721,
+      0.1125,
+      "triton_red_fused_linalg_vector_norm_2"
+     ],
+     [
+      0.0004583750000000166,
+      0.125,
+      "triton_poi_fused__to_copy_5"
+     ],
+     [
+      0.000444400000000033,
+      0.25,
+      "triton_tem_fused__to_copy_addmm_clone_39"
+     ],
+     [
+      0.00036557499999993585,
+      0.25,
+      "triton_tem_fused__to_copy_addmm_gelu_42"
+     ],
+     [
+      0.00035282500000009804,
+      0.125,
+      "triton_poi_fused__to_copy_add_div_linalg_vector_norm_18"
+     ],
+     [
+      0.00033919999999992286,
+      0.125,
+      "void cutlass::Kernel2<cutlass_80_tensorop_c1688gemm_32x32_16x4_tt_align1>(cutlass_80_tensorop_c1688gemm_32x32_16x4_tt_align1::Params)"
+     ],
+     [
+      0.00032119999999998753,
+      0.125,
+      "triton_red_fused_linalg_vector_norm_15"
+     ],
+     [
+      0.00031680000000000206,
+      0.125,
+      "triton_poi_fused_clone_17"
+     ],
+     [
+      0.0003103999999999658,
+      0.125,
+      "triton_red_fused_linalg_vector_norm_10"
+     ],
+     [
+      0.0003040000000000589,
+      0.25,
+      "void at::native::elementwise_kernel<128, 2, at::native::gpu_kernel_impl_nocast<at::native::direct_copy_kernel_cuda(at::TensorIteratorBase&)::{lambda()#3}::opera"
+     ],
+     [
+      0.00028802500000000463,
+      0.25,
+      "triton_poi_fused__to_copy_41"
+     ],
+     [
+      0.0002848250000000661,
+      0.125,
+      "triton_tem_fused_bmm_6"
+     ],
+     [
+      0.0002627625000000222,
+      0.25,
+      "triton_poi_fused__to_copy_addmm_gelu_40"
+     ],
+     [
+      0.0002436124999999606,
+      0.1125,
+      "triton_per_fused_linalg_vector_norm_3"
+     ],
+     [
+      0.0002332124999999664,
+      0.125,
+      "triton_tem_fused_bmm_9"
+     ],
+     [
+      0.00020680000000010494,
+      0.25,
+      "triton_per_fused_add_pow_sqrt_sum_24"
+     ],
+     [
+      0.00020120000000000004,
+      0.125,
+      "triton_poi_fused_clone_12"
+     ],
+     [
+      0.0001956125000000782,
+      0.125,
+      "triton_poi_fused__to_copy_add_div_index_linalg_vector_norm_mul_rsub_4"
+     ],
+     [
+      0.0001936000000000007,
+      0.25,
+      "void at::native::vectorized_elementwise_kernel<4, at::native::FillFunctor<float>, std::array<char*, 1ul> >(int, at::native::FillFunctor<float>, std::array<char*"
+     ],
+     [
+      0.00018120000000004666,
+      0.1125,
+      "void at::native::(anonymous namespace)::multi_tensor_apply_kernel<at::native::(anonymous namespace)::TensorListMetadata<2>, at::native::(anonymous namespace)::U"
+     ],
+     [
+      0.00014837499999987216,
+      0.125,
+      "triton_poi_fused_add_index_mul_rsub_25"
+     ],
+     [
+      0.00014320000000004853,
+      0.125,
+      "triton_red_fused_add_pow_sum_23"
+     ],
+     [
+      0.00013840000000005972,
+      0.125,
+      "triton_red_fused_add_pow_sum_29"
+     ],
+     [
+      0.00013677500000001288,
+      0.125,
+      "triton_poi_fused_clone_7"
+     ],
+     [
+      0.0001347999999999587,
+      0.125,
+      "triton_poi_fused__to_copy_add_div_linalg_vector_norm_8"
+     ],
+     [
+      0.00013320000000003915,
+      0.125,
+      "triton_red_fused_add_pow_sum_27"
+     ],
+     [
+      0.0001311874999999503,
+      0.125,
+      "triton_poi_fused__to_copy_add_div_linalg_vector_norm_13"
+     ],
+     [
+      0.00012840000000016402,
+      0.125,
+      "triton_poi_fused__to_copy_45"
+     ],
+     [
+      0.0001231999999999857,
+      0.125,
+      "triton_poi_fused__to_copy_44"
+     ]
+    ]
+   }
+  },
+  "b4": {
+   "bs1": {
+    "ms": 0.9849600195884705,
+    "kernel_ms": 0.8931076000000016,
+    "profiled_wall_ms": 0.9623524034395814,
+    "launches_per_call": 85.4,
+    "kernels": [
+     [
+      0.38558119999999996,
+      3.0,
+      "_convnext_fused"
+     ],
+     [
+      0.12066879999999994,
+      1.0,
+      "_cnx_fin"
+     ],
+     [
+      0.11018240000000004,
+      1.0,
+      "_cnx_dec"
+     ],
+     [
+      0.08940110000000054,
+      4.0,
+      "_dwmlp"
+     ],
+     [
+      0.026307000000000032,
+      2.0,
+      "triton_tem_fused__to_copy_cat_clone_convolution_gelu_34"
+     ],
+     [
+      0.014550499999999852,
+      4.0,
+      "void at::native::elementwise_kernel<128, 4, at::native::gpu_kernel_impl<at::native::BinaryFunctor<c10::complex<float>, c10::complex<float>, c10::complex<float>,"
+     ],
+     [
+      0.010441799999999876,
+      1.0,
+      "triton_poi_fused_cat_convolution_33"
+     ],
+     [
+      0.010147199999999941,
+      1.0,
+      "triton_red_fused_native_group_norm_30"
+     ],
+     [
+      0.007206599999999992,
+      1.0,
+      "void cutlass::Kernel2<cutlass_80_tensorop_c1688gemm_32x64_16x4_tn_align1>(cutlass_80_tensorop_c1688gemm_32x64_16x4_tn_align1::Params)"
+     ],
+     [
+      0.007168000000000041,
+      1.0,
+      "triton_poi_fused_native_group_norm_32"
+     ],
+     [
+      0.006617699999999752,
+      6.0,
+      "void at::native::vectorized_elementwise_kernel<2, at::native::(anonymous namespace)::complex_kernel_cuda(at::TensorIterator&)::{lambda()#1}::operator()() const:"
+     ],
+     [
+      0.0062400000000001005,
+      1.0,
+      "void regular_fft<270u, EPT<9u, 10u>, 8u, 4u, (padding_t)6, (twiddle_t)0, (loadstore_modifier_t)2, (layout_t)1, unsigned int, float, HostConfigPlaceholder>(kerne"
+     ],
+     [
+      0.005967999999999961,
+      1.0,
+      "void regular_fft_c2r<480u, EPT<5u, 8u, 12u>, 1u, 16u, (padding_t)14, (twiddle_t)0, (loadstore_modifier_t)2, (layout_t)0, unsigned int, float, HostConfigPlacehol"
+     ],
+     [
+      0.005078400000000033,
+      1.0,
+      "triton_tem_fused__to_copy_add_clone_convolution_42"
+     ],
+     [
+      0.00457900000000011,
+      2.0,
+      "void cutlass::Kernel2<cutlass_80_tensorop_c1688gemm_32x32_16x4_tn_align1>(cutlass_80_tensorop_c1688gemm_32x32_16x4_tn_align1::Params)"
+     ],
+     [
+      0.00449929999999988,
+      1.0,
+      "triton_tem_fused_bmm_21"
+     ],
+     [
+      0.00434870000000019,
+      3.0,
+      "void at::native::elementwise_kernel<128, 2, at::native::gpu_kernel_impl_nocast<at::native::direct_copy_kernel_cuda(at::TensorIteratorBase&)::{lambda()#3}::opera"
+     ],
+     [
+      0.004096200000000158,
+      1.0,
+      "triton_tem_fused_bmm_18"
+     ],
+     [
+      0.003631699999999978,
+      2.0,
+      "Memcpy DtoD (Device -> Device)"
+     ],
+     [
+      0.0036191999999999553,
+      1.0,
+      "triton_poi_fused_clone_29"
+     ],
+     [
+      0.003289499999999953,
+      0.9,
+      "triton_tem_fused_mm_1"
+     ],
+     [
+      0.0032258000000000724,
+      1.0,
+      "void at::native::vectorized_elementwise_kernel<2, at::native::BinaryFunctor<c10::complex<float>, c10::complex<float>, c10::complex<float>, at::native::binary_in"
+     ],
+     [
+      0.0031999000000001616,
+      1.0,
+      "triton_poi_fused__to_copy_add_convolution_39"
+     ],
+     [
+      0.003024199999999928,
+      1.0,
+      "void at::native::elementwise_kernel<128, 2, at::native::gpu_kernel_impl_nocast<at::native::(anonymous namespace)::complex_kernel_cuda(at::TensorIterator&)::{lam"
+     ],
+     [
+      0.0026304999999999835,
+      1.0,
+      "void at::native::vectorized_elementwise_kernel<4, at::native::AUnaryFunctor<float, float, float, at::native::binary_internal::MulFunctor<float> >, std::array<ch"
+     ],
+     [
+      0.002294500000000164,
+      1.0,
+      "void cutlass::Kernel2<cutlass_80_tensorop_c1688gemm_32x32_16x4_tt_align1>(cutlass_80_tensorop_c1688gemm_32x32_16x4_tt_align1::Params)"
+     ],
+     [
+      0.0022397000000000276,
+      2.0,
+      "triton_per_fused__to_copy_addmm_37"
+     ],
+     [
+      0.002044899999999916,
+      0.9,
+      "triton_poi_fused_clone_0"
+     ],
+     [
+      0.0020063999999999508,
+      1.0,
+      "triton_poi_fused__to_copy_5"
+     ],
+     [
+      0.0018881000000000995,
+      2.0,
+      "triton_per_fused_addmm_36"
+     ],
+     [
+      0.0018849000000000274,
+      2.0,
+      "void at::native::elementwise_kernel<128, 2, at::native::gpu_kernel_impl_nocast<at::native::direct_copy_kernel_cuda(at::TensorIteratorBase&)::{lambda()#3}::opera"
+     ],
+     [
+      0.0018688000000002263,
+      1.0,
+      "void cutlass::Kernel2<cutlass_80_wmma_tensorop_bf16_s161616gemm_bf16_32x32_64x1_tn_align2>(cutlass_80_wmma_tensorop_bf16_s161616gemm_bf16_32x32_64x1_tn_align2::"
+     ],
+     [
+      0.0017952000000001703,
+      1.0,
+      "triton_tem_fused_bmm_6"
+     ],
+     [
+      0.0016896000000000979,
+      2.0,
+      "triton_per_fused_add_pow_sqrt_sum_23"
+     ],
+     [
+      0.0015360000000000469,
+      1.0,
+      "triton_poi_fused__to_copy_clone_19"
+     ],
+     [
+      0.0013952999999999177,
+      1.0,
+      "triton_red_fused_linalg_vector_norm_10"
+     ],
+     [
+      0.0013856000000000677,
+      0.9,
+      "triton_red_fused_linalg_vector_norm_2"
+     ],
+     [
+      0.0013632000000000062,
+      2.0,
+      "void at::native::vectorized_elementwise_kernel<4, at::native::FillFunctor<float>, std::array<char*, 1ul> >(int, at::native::FillFunctor<float>, std::array<char*"
+     ],
+     [
+      0.0013341999999999985,
+      1.0,
+      "triton_poi_fused_clone_16"
+     ],
+     [
+      0.0012129999999999314,
+      1.0,
+      "triton_red_fused_add_pow_sum_28"
+     ],
+     [
+      0.0011906999999999925,
+      1.0,
+      "triton_red_fused_linalg_vector_norm_14"
+     ],
+     [
+      0.001123199999999872,
+      1.0,
+      "triton_poi_fused_add_index_mul_rsub_24"
+     ],
+     [
+      0.001116799999999978,
+      1.0,
+      "triton_poi_fused_cat_38"
+     ],
+     [
+      0.0010625000000001365,
+      1.0,
+      "triton_tem_fused_bmm_9"
+     ],
+     [
+      0.0010592000000001008,
+      1.0,
+      "triton_poi_fused__to_copy_add_div_linalg_vector_norm_17"
+     ],
+     [
+      0.0010559999999999376,
+      1.0,
+      "triton_red_fused_add_pow_sum_22"
+     ],
+     [
+      0.0010334000000000515,
+      0.9,
+      "triton_poi_fused__to_copy_add_div_index_linalg_vector_norm_mul_rsub_4"
+     ],
+     [
+      0.001017700000000059,
+      1.0,
+      "triton_red_fused_add_pow_sum_26"
+     ],
+     [
+      0.0009694000000000415,
+      1.0,
+      "triton_poi_fused_clone_12"
+     ],
+     [
+      0.0009632999999998901,
+      1.0,
+      "triton_per_fused_native_group_norm_31"
+     ],
+     [
+      0.0009344000000001415,
+      0.9,
+      "void at::native::(anonymous namespace)::multi_tensor_apply_kernel<at::native::(anonymous namespace)::TensorListMetadata<2>, at::native::(anonymous namespace)::U"
+     ],
+     [
+      0.0009217000000000212,
+      1.0,
+      "triton_poi_fused_cat_35"
+     ],
+     [
+      0.0009151000000001545,
+      1.0,
+      "triton_poi_fused__to_copy_add_div_linalg_vector_norm_13"
+     ],
+     [
+      0.0008638000000000829,
+      0.9,
+      "triton_per_fused_linalg_vector_norm_3"
+     ],
+     [
+      0.0008576999999998407,
+      1.0,
+      "triton_per_fused_linalg_vector_norm_15"
+     ],
+     [
+      0.000835200000000225,
+      1.0,
+      "triton_poi_fused_clone_7"
+     ],
+     [
+      0.0008223000000001321,
+      1.0,
+      "triton_per_fused_linalg_vector_norm_11"
+     ],
+     [
+      0.0008192000000001712,
+      1.0,
+      "triton_per_fused_add_pow_sqrt_sum_27"
+     ],
+     [
+      0.000819199999999887,
+      1.0,
+      "triton_poi_fused_add_pow_sqrt_sum_25"
+     ],
+     [
+      0.0008127000000000521,
+      1.0,
+      "triton_poi_fused__to_copy_add_div_linalg_vector_norm_8"
+     ]
+    ]
+   },
+   "bs8": {
+    "ms": 0.8354679942131042,
+    "kernel_ms": 0.8327261250000009,
+    "profiled_wall_ms": 0.8411757749854587,
+    "launches_per_call": 92.30000000000001,
+    "kernels": [
+     [
+      0.3617687500000001,
+      0.375,
+      "_convnext_fused"
+     ],
+     [
+      0.12089400000000006,
+      0.125,
+      "_cnx_fin"
+     ],
+     [
+      0.10699597500000013,
+      0.125,
+      "_cnx_dec"
+     ],
+     [
+      0.08528361250000013,
+      0.5,
+      "_dwmlp"
+     ],
+     [
+      0.030700025000000013,
+      0.25,
+      "triton_tem_fused__to_copy_cat_clone_convolution_gelu_35"
+     ],
+     [
+      0.0301896000000001,
+      0.125,
+      "triton_poi_fused_cat_convolution_34"
+     ],
+     [
+      0.016054012499999777,
+      0.125,
+      "triton_poi_fused_native_group_norm_33"
+     ],
+     [
+      0.00801480000000006,
+      0.125,
+      "triton_red_fused_native_group_norm_31"
+     ],
+     [
+      0.007991624999999895,
+      0.125,
+      "void at::native::vectorized_elementwise_kernel<2, at::native::BinaryFunctor<c10::complex<float>, c10::complex<float>, c10::complex<float>, at::native::binary_in"
+     ],
+     [
+      0.007238812499999988,
+      0.125,
+      "triton_poi_fused__to_copy_add_convolution_43"
+     ],
+     [
+      0.007005999999999933,
+      0.125,
+      "triton_poi_fused_clone_30"
+     ],
+     [
+      0.00519360000000006,
+      0.125,
+      "triton_tem_fused__to_copy_add_clone_convolution_46"
+     ],
+     [
+      0.004576787500000011,
+      0.125,
+      "void cutlass::Kernel2<cutlass_80_tensorop_c1688gemm_64x128_16x4_tn_align1>(cutlass_80_tensorop_c1688gemm_64x128_16x4_tn_align1::Params)"
+     ],
+     [
+      0.00425399999999991,
+      0.125,
+      "void regular_fft<270u, EPT<9u, 10u>, 8u, 4u, (padding_t)6, (twiddle_t)0, (loadstore_modifier_t)2, (layout_t)1, unsigned int, float, HostConfigPlaceholder>(kerne"
+     ],
+     [
+      0.004245612499999987,
+      0.125,
+      "void regular_fft_c2r<480u, EPT<5u, 8u, 12u>, 1u, 16u, (padding_t)14, (twiddle_t)0, (loadstore_modifier_t)2, (layout_t)0, unsigned int, float, HostConfigPlacehol"
+     ],
+     [
+      0.0027124124999999112,
+      0.25,
+      "Memcpy DtoD (Device -> Device)"
+     ],
+     [
+      0.002647200000000026,
+      0.125,
+      "void at::native::elementwise_kernel<128, 2, at::native::gpu_kernel_impl_nocast<at::native::(anonymous namespace)::complex_kernel_cuda(at::TensorIterator&)::{lam"
+     ],
+     [
+      0.0025512124999999856,
+      0.1125,
+      "triton_tem_fused_mm_1"
+     ],
+     [
+      0.0025496000000000208,
+      0.125,
+      "triton_tem_fused_bmm_22"
+     ],
+     [
+      0.002076425000000026,
+      0.5,
+      "void at::native::elementwise_kernel<128, 4, at::native::gpu_kernel_impl<at::native::BinaryFunctor<c10::complex<float>, c10::complex<float>, c10::complex<float>,"
+     ],
+     [
+      0.0018704000000000008,
+      0.125,
+      "void at::native::vectorized_elementwise_kernel<4, at::native::AUnaryFunctor<float, float, float, at::native::binary_internal::MulFunctor<float> >, std::array<ch"
+     ],
+     [
+      0.0014356000000000434,
+      0.125,
+      "triton_tem_fused_bmm_19"
+     ],
+     [
+      0.0013735875000004598,
+      0.75,
+      "void at::native::vectorized_elementwise_kernel<2, at::native::(anonymous namespace)::complex_kernel_cuda(at::TensorIterator&)::{lambda()#1}::operator()() const:"
+     ],
+     [
+      0.001195999999999981,
+      0.1125,
+      "triton_poi_fused_clone_0"
+     ],
+     [
+      0.001179587499999944,
+      0.375,
+      "void at::native::elementwise_kernel<128, 2, at::native::gpu_kernel_impl_nocast<at::native::direct_copy_kernel_cuda(at::TensorIteratorBase&)::{lambda()#3}::opera"
+     ],
+     [
+      0.0010683874999999744,
+      0.125,
+      "void cutlass::Kernel2<cutlass_80_tensorop_c1688gemm_32x64_16x4_tn_align1>(cutlass_80_tensorop_c1688gemm_32x64_16x4_tn_align1::Params)"
+     ],
+     [
+      0.000778000000000054,
+      0.25,
+      "triton_poi_fused__to_copy_clone_37"
+     ],
+     [
+      0.0007620000000000758,
+      0.125,
+      "triton_poi_fused__to_copy_clone_20"
+     ],
+     [
+      0.0006744125000000764,
+      0.125,
+      "triton_poi_fused_cat_36"
+     ],
+     [
+      0.0005668000000000503,
+      0.125,
+      "void cutlass::Kernel2<cutlass_80_tensorop_c1688gemm_32x32_16x4_tn_align1>(cutlass_80_tensorop_c1688gemm_32x32_16x4_tn_align1::Params)"
+     ],
+     [
+      0.000553562499999984,
+      0.25,
+      "triton_poi_fused__to_copy_38"
+     ],
+     [
+      0.0005236124999999845,
+      0.125,
+      "triton_tem_fused_bmm_14"
+     ],
+     [
+      0.00048799999999997684,
+      0.1125,
+      "triton_red_fused_linalg_vector_norm_2"
+     ],
+     [
+      0.00041320000000013126,
+      0.1125,
+      "triton_poi_fused__to_copy_5"
+     ],
+     [
+      0.0004039875000000251,
+      0.125,
+      "triton_poi_fused__to_copy_add_div_linalg_vector_norm_18"
+     ],
+     [
+      0.0003780375000000518,
+      0.125,
+      "triton_red_fused_linalg_vector_norm_15"
+     ],
+     [
+      0.0003592000000000695,
+      0.25,
+      "triton_tem_fused__to_copy_addmm_gelu_42"
+     ],
+     [
+      0.0003556125000000193,
+      0.125,
+      "void cutlass::Kernel2<cutlass_80_tensorop_c1688gemm_32x32_16x4_tt_align1>(cutlass_80_tensorop_c1688gemm_32x32_16x4_tt_align1::Params)"
+     ],
+     [
+      0.0003463875000001508,
+      0.25,
+      "triton_tem_fused__to_copy_addmm_clone_39"
+     ],
+     [
+      0.0003411999999999182,
+      0.125,
+      "triton_poi_fused_clone_17"
+     ],
+     [
+      0.00031958749999980396,
+      0.25,
+      "void at::native::elementwise_kernel<128, 2, at::native::gpu_kernel_impl_nocast<at::native::direct_copy_kernel_cuda(at::TensorIteratorBase&)::{lambda()#3}::opera"
+     ],
+     [
+      0.0003024000000000569,
+      0.25,
+      "triton_poi_fused__to_copy_41"
+     ],
+     [
+      0.0002772000000001185,
+      0.125,
+      "triton_tem_fused_bmm_6"
+     ],
+     [
+      0.0002511875000000117,
+      0.25,
+      "triton_poi_fused__to_copy_addmm_gelu_40"
+     ],
+     [
+      0.00023200000000005047,
+      0.125,
+      "triton_tem_fused_bmm_9"
+     ],
+     [
+      0.0002264124999997534,
+      0.1125,
+      "triton_per_fused_linalg_vector_norm_3"
+     ],
+     [
+      0.00021041249999981774,
+      0.25,
+      "triton_per_fused_add_pow_sqrt_sum_24"
+     ],
+     [
+      0.0002032249999999294,
+      0.125,
+      "triton_poi_fused_clone_12"
+     ],
+     [
+      0.00020081250000014993,
+      0.125,
+      "triton_red_fused_linalg_vector_norm_10"
+     ],
+     [
+      0.0001923999999999154,
+      0.25,
+      "void at::native::vectorized_elementwise_kernel<4, at::native::FillFunctor<float>, std::array<char*, 1ul> >(int, at::native::FillFunctor<float>, std::array<char*"
+     ],
+     [
+      0.00018121249999999235,
+      0.1125,
+      "void at::native::(anonymous namespace)::multi_tensor_apply_kernel<at::native::(anonymous namespace)::TensorListMetadata<2>, at::native::(anonymous namespace)::U"
+     ],
+     [
+      0.00016919999999988705,
+      0.125,
+      "triton_poi_fused_add_index_mul_rsub_25"
+     ],
+     [
+      0.00016880000000004427,
+      0.1125,
+      "triton_poi_fused__to_copy_add_div_index_linalg_vector_norm_mul_rsub_4"
+     ],
+     [
+      0.0001539999999999097,
+      0.125,
+      "triton_red_fused_add_pow_sum_23"
+     ],
+     [
+      0.00014802500000005663,
+      0.125,
+      "triton_poi_fused_clone_7"
+     ],
+     [
+      0.00014600000000002355,
+      0.125,
+      "triton_red_fused_add_pow_sum_27"
+     ],
+     [
+      0.00013759999999998058,
+      0.125,
+      "triton_red_fused_add_pow_sum_29"
+     ],
+     [
+      0.00013441249999988827,
+      0.125,
+      "triton_poi_fused__to_copy_44"
+     ],
+     [
+      0.00013120000000003528,
+      0.125,
+      "triton_poi_fused__to_copy_45"
+     ],
+     [
+      0.00013080000000013,
+      0.125,
+      "triton_poi_fused__to_copy_add_div_linalg_vector_norm_8"
+     ]
+    ]
+   }
+  },
+  "b8": {
+   "bs1": {
+    "ms": 1.4730240106582642,
+    "kernel_ms": 1.3976196000000007,
+    "profiled_wall_ms": 1.4809051062911749,
+    "launches_per_call": 90.20000000000002,
+    "kernels": [
+     [
+      0.8936827999999999,
+      7.0,
+      "_convnext_fused"
+     ],
+     [
+      0.12075529999999998,
+      1.0,
+      "_cnx_fin"
+     ],
+     [
+      0.10873599999999999,
+      1.0,
+      "_cnx_dec"
+     ],
+     [
+      0.08812130000000083,
+      4.0,
+      "_dwmlp"
+     ],
+     [
+      0.026227499999999702,
+      2.0,
+      "triton_tem_fused__to_copy_cat_clone_convolution_gelu_36"
+     ],
+     [
+      0.014332800000000704,
+      4.0,
+      "void at::native::elementwise_kernel<128, 4, at::native::gpu_kernel_impl<at::native::BinaryFunctor<c10::complex<float>, c10::complex<float>, c10::complex<float>,"
+     ],
+     [
+      0.010585599999999796,
+      1.0,
+      "triton_red_fused_native_group_norm_32"
+     ],
+     [
+      0.010345600000000024,
+      1.0,
+      "triton_poi_fused_cat_convolution_35"
+     ],
+     [
+      0.00914579999999985,
+      1.0,
+      "triton_poi_fused_native_group_norm_34"
+     ],
+     [
+      0.00725760000000015,
+      1.0,
+      "void cutlass::Kernel2<cutlass_80_tensorop_c1688gemm_32x64_16x4_tn_align1>(cutlass_80_tensorop_c1688gemm_32x64_16x4_tn_align1::Params)"
+     ],
+     [
+      0.006314000000000021,
+      6.0,
+      "void at::native::vectorized_elementwise_kernel<2, at::native::(anonymous namespace)::complex_kernel_cuda(at::TensorIterator&)::{lambda()#1}::operator()() const:"
+     ],
+     [
+      0.006249599999999725,
+      1.0,
+      "void regular_fft<270u, EPT<9u, 10u>, 8u, 4u, (padding_t)6, (twiddle_t)0, (loadstore_modifier_t)2, (layout_t)1, unsigned int, float, HostConfigPlaceholder>(kerne"
+     ],
+     [
+      0.005913700000000142,
+      1.0,
+      "void regular_fft_c2r<480u, EPT<5u, 8u, 12u>, 1u, 16u, (padding_t)14, (twiddle_t)0, (loadstore_modifier_t)2, (layout_t)0, unsigned int, float, HostConfigPlacehol"
+     ],
+     [
+      0.005142400000000396,
+      1.0,
+      "triton_tem_fused__to_copy_add_clone_convolution_44"
+     ],
+     [
+      0.004553200000000141,
+      2.0,
+      "void cutlass::Kernel2<cutlass_80_tensorop_c1688gemm_32x32_16x4_tn_align1>(cutlass_80_tensorop_c1688gemm_32x32_16x4_tn_align1::Params)"
+     ],
+     [
+      0.004454299999999921,
+      1.0,
+      "triton_tem_fused_bmm_23"
+     ],
+     [
+      0.0043262999999994466,
+      3.0,
+      "void at::native::elementwise_kernel<128, 2, at::native::gpu_kernel_impl_nocast<at::native::direct_copy_kernel_cuda(at::TensorIteratorBase&)::{lambda()#3}::opera"
+     ],
+     [
+      0.003651099999999906,
+      2.0,
+      "Memcpy DtoD (Device -> Device)"
+     ],
+     [
+      0.003478300000000138,
+      1.0,
+      "triton_poi_fused__to_copy_add_convolution_41"
+     ],
+     [
+      0.0034685999999999237,
+      0.9,
+      "triton_tem_fused_mm_1"
+     ],
+     [
+      0.0033055999999998336,
+      1.0,
+      "triton_poi_fused_clone_31"
+     ],
+     [
+      0.0032671000000000167,
+      1.0,
+      "void at::native::vectorized_elementwise_kernel<2, at::native::BinaryFunctor<c10::complex<float>, c10::complex<float>, c10::complex<float>, at::native::binary_in"
+     ],
+     [
+      0.003203300000000195,
+      1.0,
+      "triton_tem_fused_bmm_20"
+     ],
+     [
+      0.0030081000000000357,
+      1.0,
+      "void at::native::elementwise_kernel<128, 2, at::native::gpu_kernel_impl_nocast<at::native::(anonymous namespace)::complex_kernel_cuda(at::TensorIterator&)::{lam"
+     ],
+     [
+      0.0025599999999998775,
+      1.0,
+      "void at::native::vectorized_elementwise_kernel<4, at::native::AUnaryFunctor<float, float, float, at::native::binary_internal::MulFunctor<float> >, std::array<ch"
+     ],
+     [
+      0.002307099999999957,
+      1.0,
+      "void cutlass::Kernel2<cutlass_80_tensorop_c1688gemm_32x32_16x4_tt_align1>(cutlass_80_tensorop_c1688gemm_32x32_16x4_tt_align1::Params)"
+     ],
+     [
+      0.002195400000000029,
+      2.0,
+      "triton_per_fused__to_copy_addmm_39"
+     ],
+     [
+      0.0019103000000000065,
+      0.9,
+      "triton_poi_fused_clone_0"
+     ],
+     [
+      0.0018720000000001847,
+      2.0,
+      "void at::native::elementwise_kernel<128, 2, at::native::gpu_kernel_impl_nocast<at::native::direct_copy_kernel_cuda(at::TensorIteratorBase&)::{lambda()#3}::opera"
+     ],
+     [
+      0.0018686999999999669,
+      2.0,
+      "triton_per_fused_addmm_38"
+     ],
+     [
+      0.0016254999999998632,
+      1.0,
+      "triton_tem_fused_bmm_7"
+     ],
+     [
+      0.0015683000000003631,
+      2.0,
+      "triton_per_fused_add_pow_sqrt_sum_25"
+     ],
+     [
+      0.0015133999999998992,
+      1.0,
+      "triton_poi_fused__to_copy_clone_21"
+     ],
+     [
+      0.0014880000000004087,
+      1.0,
+      "triton_poi_fused_cat_37"
+     ],
+     [
+      0.0013537000000000262,
+      2.0,
+      "void at::native::vectorized_elementwise_kernel<4, at::native::FillFunctor<float>, std::array<char*, 1ul> >(int, at::native::FillFunctor<float>, std::array<char*"
+     ],
+     [
+      0.0013536999999998443,
+      0.9,
+      "triton_red_fused_linalg_vector_norm_2"
+     ],
+     [
+      0.001331299999999908,
+      1.0,
+      "triton_tem_fused_bmm_15"
+     ],
+     [
+      0.001158700000000158,
+      1.0,
+      "triton_red_fused_linalg_vector_norm_16"
+     ],
+     [
+      0.0011518999999998868,
+      1.0,
+      "triton_red_fused_add_pow_sum_28"
+     ],
+     [
+      0.0011458999999997559,
+      0.9,
+      "triton_poi_fused__to_copy_add_div_index_linalg_vector_norm_mul_rsub_4"
+     ],
+     [
+      0.001120199999999943,
+      1.0,
+      "triton_red_fused_linalg_vector_norm_11"
+     ],
+     [
+      0.0011199999999997204,
+      1.0,
+      "triton_poi_fused_add_index_mul_rsub_26"
+     ],
+     [
+      0.001071900000000096,
+      1.0,
+      "triton_tem_fused_bmm_10"
+     ],
+     [
+      0.001043300000000238,
+      1.0,
+      "triton_red_fused_add_pow_sum_30"
+     ],
+     [
+      0.0010047999999997274,
+      1.0,
+      "triton_red_fused_add_pow_sum_24"
+     ],
+     [
+      0.0009950999999999454,
+      1.0,
+      "triton_poi_fused__to_copy_add_div_linalg_vector_norm_19"
+     ],
+     [
+      0.0009888999999996713,
+      1.0,
+      "triton_poi_fused_cat_40"
+     ],
+     [
+      0.0009664999999996098,
+      1.0,
+      "triton_per_fused_native_group_norm_33"
+     ],
+     [
+      0.0009440999999997984,
+      0.9,
+      "triton_poi_fused__to_copy_5"
+     ],
+     [
+      0.000940700000000254,
+      1.0,
+      "triton_poi_fused_clone_13"
+     ],
+     [
+      0.0009405000000001678,
+      1.0,
+      "triton_poi_fused_clone_18"
+     ],
+     [
+      0.0009346999999998842,
+      0.9,
+      "void at::native::(anonymous namespace)::multi_tensor_apply_kernel<at::native::(anonymous namespace)::TensorListMetadata<2>, at::native::(anonymous namespace)::U"
+     ],
+     [
+      0.0008863000000001647,
+      1.0,
+      "triton_poi_fused_clone_8"
+     ],
+     [
+      0.0008574999999999362,
+      1.0,
+      "triton_poi_fused__to_copy_add_div_linalg_vector_norm_14"
+     ],
+     [
+      0.0008384000000001378,
+      0.9,
+      "triton_per_fused_linalg_vector_norm_3"
+     ],
+     [
+      0.0008320000000002096,
+      1.0,
+      "triton_poi_fused__to_copy_add_div_linalg_vector_norm_9"
+     ],
+     [
+      0.0008320000000001188,
+      1.0,
+      "triton_per_fused_linalg_vector_norm_17"
+     ],
+     [
+      0.0008319999999999595,
+      1.0,
+      "triton_per_fused_linalg_vector_norm_12"
+     ],
+     [
+      0.0008130000000001473,
+      1.0,
+      "triton_poi_fused_add_pow_sqrt_sum_27"
+     ],
+     [
+      0.0007903999999998633,
+      1.0,
+      "triton_poi_fused__to_copy_43"
+     ]
+    ]
+   },
+   "bs8": {
+    "ms": 1.306588053703308,
+    "kernel_ms": 1.3070636499999981,
+    "profiled_wall_ms": 1.3168773250072263,
+    "launches_per_call": 96.20000000000002,
+    "kernels": [
+     [
+      0.8364146000000001,
+      0.875,
+      "_convnext_fused"
+     ],
+     [
+      0.12114957499999998,
+      0.125,
+      "_cnx_fin"
+     ],
+     [
+      0.10704037500000026,
+      0.125,
+      "_cnx_dec"
+     ],
+     [
+      0.08532355,
+      0.5,
+      "_dwmlp"
+     ],
+     [
+      0.030483187500000127,
+      0.25,
+      "triton_tem_fused__to_copy_cat_clone_convolution_gelu_35"
+     ],
+     [
+      0.030288799999999734,
+      0.125,
+      "triton_poi_fused_cat_convolution_34"
+     ],
+     [
+      0.016000800000000006,
+      0.125,
+      "triton_poi_fused_native_group_norm_33"
+     ],
+     [
+      0.008040799999999862,
+      0.125,
+      "triton_red_fused_native_group_norm_31"
+     ],
+     [
+      0.007955200000000131,
+      0.125,
+      "void at::native::vectorized_elementwise_kernel<2, at::native::BinaryFunctor<c10::complex<float>, c10::complex<float>, c10::complex<float>, at::native::binary_in"
+     ],
+     [
+      0.0072355999999998005,
+      0.125,
+      "triton_poi_fused__to_copy_add_convolution_43"
+     ],
+     [
+      0.006923212500000248,
+      0.125,
+      "triton_poi_fused_clone_30"
+     ],
+     [
+      0.005129162500000018,
+      0.125,
+      "triton_tem_fused__to_copy_add_clone_convolution_46"
+     ],
+     [
+      0.004589587499999743,
+      0.125,
+      "void cutlass::Kernel2<cutlass_80_tensorop_c1688gemm_64x128_16x4_tn_align1>(cutlass_80_tensorop_c1688gemm_64x128_16x4_tn_align1::Params)"
+     ],
+     [
+      0.004302387499999938,
+      0.125,
+      "void regular_fft<270u, EPT<9u, 10u>, 8u, 4u, (padding_t)6, (twiddle_t)0, (loadstore_modifier_t)2, (layout_t)1, unsigned int, float, HostConfigPlaceholder>(kerne"
+     ],
+     [
+      0.004247199999999918,
+      0.125,
+      "void regular_fft_c2r<480u, EPT<5u, 8u, 12u>, 1u, 16u, (padding_t)14, (twiddle_t)0, (loadstore_modifier_t)2, (layout_t)0, unsigned int, float, HostConfigPlacehol"
+     ],
+     [
+      0.0027211999999998257,
+      0.25,
+      "Memcpy DtoD (Device -> Device)"
+     ],
+     [
+      0.0026508000000000096,
+      0.125,
+      "void at::native::elementwise_kernel<128, 2, at::native::gpu_kernel_impl_nocast<at::native::(anonymous namespace)::complex_kernel_cuda(at::TensorIterator&)::{lam"
+     ],
+     [
+      0.0025619999999998344,
+      0.125,
+      "triton_tem_fused_bmm_22"
+     ],
+     [
+      0.002454799999999773,
+      0.1125,
+      "triton_tem_fused_mm_1"
+     ],
+     [
+      0.0020860000000002313,
+      0.5,
+      "void at::native::elementwise_kernel<128, 4, at::native::gpu_kernel_impl<at::native::BinaryFunctor<c10::complex<float>, c10::complex<float>, c10::complex<float>,"
+     ],
+     [
+      0.0018659999999998376,
+      0.125,
+      "void at::native::vectorized_elementwise_kernel<4, at::native::AUnaryFunctor<float, float, float, at::native::binary_internal::MulFunctor<float> >, std::array<ch"
+     ],
+     [
+      0.001447187499999839,
+      0.125,
+      "triton_tem_fused_bmm_19"
+     ],
+     [
+      0.0013511875000001808,
+      0.75,
+      "void at::native::vectorized_elementwise_kernel<2, at::native::(anonymous namespace)::complex_kernel_cuda(at::TensorIterator&)::{lambda()#1}::operator()() const:"
+     ],
+     [
+      0.001249200000000178,
+      0.1125,
+      "triton_poi_fused_clone_0"
+     ],
+     [
+      0.0011719874999997855,
+      0.375,
+      "void at::native::elementwise_kernel<128, 2, at::native::gpu_kernel_impl_nocast<at::native::direct_copy_kernel_cuda(at::TensorIteratorBase&)::{lambda()#3}::opera"
+     ],
+     [
+      0.0010707874999998437,
+      0.125,
+      "void cutlass::Kernel2<cutlass_80_tensorop_c1688gemm_32x64_16x4_tn_align1>(cutlass_80_tensorop_c1688gemm_32x64_16x4_tn_align1::Params)"
+     ],
+     [
+      0.0007547999999997671,
+      0.125,
+      "triton_poi_fused__to_copy_clone_20"
+     ],
+     [
+      0.0007388374999998121,
+      0.25,
+      "triton_poi_fused__to_copy_clone_37"
+     ],
+     [
+      0.0006320125000002008,
+      0.125,
+      "triton_poi_fused_cat_36"
+     ],
+     [
+      0.0005960250000001026,
+      0.25,
+      "triton_poi_fused__to_copy_38"
+     ],
+     [
+      0.0005692000000000035,
+      0.125,
+      "void cutlass::Kernel2<cutlass_80_tensorop_c1688gemm_32x32_16x4_tn_align1>(cutlass_80_tensorop_c1688gemm_32x32_16x4_tn_align1::Params)"
+     ],
+     [
+      0.0005072250000000849,
+      0.1125,
+      "triton_red_fused_linalg_vector_norm_2"
+     ],
+     [
+      0.00046279999999980677,
+      0.125,
+      "triton_poi_fused__to_copy_add_div_linalg_vector_norm_18"
+     ],
+     [
+      0.0003823999999999401,
+      0.125,
+      "triton_tem_fused_bmm_14"
+     ],
+     [
+      0.000368000000000211,
+      0.1125,
+      "triton_poi_fused__to_copy_5"
+     ],
+     [
+      0.0003600124999998883,
+      0.25,
+      "triton_tem_fused__to_copy_addmm_gelu_42"
+     ],
+     [
+      0.0003523999999997713,
+      0.125,
+      "void cutlass::Kernel2<cutlass_80_tensorop_c1688gemm_32x32_16x4_tt_align1>(cutlass_80_tensorop_c1688gemm_32x32_16x4_tt_align1::Params)"
+     ],
+     [
+      0.0003455999999997403,
+      0.25,
+      "triton_tem_fused__to_copy_addmm_clone_39"
+     ],
+     [
+      0.00032197500000015396,
+      0.25,
+      "triton_poi_fused__to_copy_41"
+     ],
+     [
+      0.0003199750000000691,
+      0.125,
+      "triton_red_fused_linalg_vector_norm_15"
+     ],
+     [
+      0.0003131875000000349,
+      0.25,
+      "void at::native::elementwise_kernel<128, 2, at::native::gpu_kernel_impl_nocast<at::native::direct_copy_kernel_cuda(at::TensorIteratorBase&)::{lambda()#3}::opera"
+     ],
+     [
+      0.0002568000000000666,
+      0.125,
+      "triton_poi_fused_clone_17"
+     ],
+     [
+      0.0002548250000000195,
+      0.25,
+      "triton_poi_fused__to_copy_addmm_gelu_40"
+     ],
+     [
+      0.00022800000000026445,
+      0.125,
+      "triton_tem_fused_bmm_9"
+     ],
+     [
+      0.0002095750000000834,
+      0.25,
+      "triton_per_fused_add_pow_sqrt_sum_24"
+     ],
+     [
+      0.00020519999999994528,
+      0.1125,
+      "triton_tem_fused_bmm_6"
+     ],
+     [
+      0.00019880000000023729,
+      0.125,
+      "triton_poi_fused_clone_12"
+     ],
+     [
+      0.00019839999999984314,
+      0.125,
+      "triton_red_fused_linalg_vector_norm_10"
+     ],
+     [
+      0.0001924125000000913,
+      0.1125,
+      "triton_poi_fused__to_copy_add_div_index_linalg_vector_norm_mul_rsub_4"
+     ],
+     [
+      0.0001904125000002182,
+      0.25,
+      "void at::native::vectorized_elementwise_kernel<4, at::native::FillFunctor<float>, std::array<char*, 1ul> >(int, at::native::FillFunctor<float>, std::array<char*"
+     ],
+     [
+      0.00018960000000001854,
+      0.1125,
+      "triton_per_fused_linalg_vector_norm_3"
+     ],
+     [
+      0.00018279999999990649,
+      0.1125,
+      "void at::native::(anonymous namespace)::multi_tensor_apply_kernel<at::native::(anonymous namespace)::TensorListMetadata<2>, at::native::(anonymous namespace)::U"
+     ],
+     [
+      0.00016961250000010466,
+      0.125,
+      "triton_poi_fused_add_index_mul_rsub_25"
+     ],
+     [
+      0.00015239999999990203,
+      0.125,
+      "triton_red_fused_add_pow_sum_23"
+     ],
+     [
+      0.0001511999999997215,
+      0.125,
+      "triton_poi_fused__to_copy_add_div_linalg_vector_norm_13"
+     ],
+     [
+      0.00014681249999973716,
+      0.125,
+      "triton_red_fused_add_pow_sum_27"
+     ],
+     [
+      0.00014277499999969904,
+      0.125,
+      "triton_poi_fused__to_copy_44"
+     ],
+     [
+      0.0001348000000001477,
+      0.125,
+      "triton_red_fused_add_pow_sum_29"
+     ],
+     [
+      0.0001339999999998369,
+      0.125,
+      "triton_poi_fused_clone_7"
+     ],
+     [
+      0.0001327999999997587,
+      0.125,
+      "triton_poi_fused__to_copy_45"
+     ]
+    ]
+   }
+  }
+ }
+}

@@ -10,6 +10,8 @@ backward:
     B3R gc = gd + dw7^T ga2; gz = gv + gc Ri^T; gy = gz Po^T; gRi, gbri, gPo, gbpo    (ref b3 + glue)
     CNX_C1 b1, b2 -> ga1
     B3D ga = gy + dw7^T ga1; gu = ga Pin^T; gPin, gbpin                             (dec b3 + project_in bwd)
+§16: refiners with n > 1 ConvNeXt blocks. Ri stays fused with the first block's b3 and Ro with the last block's fwd; the
+blocks in between are chained through the plain fusedbw kernels (_cnx_fwd / _cnx_b3).
 All activations NHWC fp32; dots tf32 (as eager with allow_tf32). Per-program weight-grad partials summed by torch.
 """
 import types
@@ -20,7 +22,7 @@ import triton
 import triton.language as tl
 
 import fusedbw
-from fusedbw import CNXTiles, _pack, _cnx_bw_ga, _nsm, _t
+from fusedbw import CNXTiles, CNXTilesBF, _q, _pack, _cnx_bw_ga, _cnx_fwd, _cnx_b3, _nsm, _t
 
 PREC = "tf32"
 DEBUG = False
@@ -41,7 +43,7 @@ def _fence(x):
 def _up_fwd(X, Y, XH, RS, DW, DB, LNW, LNB, W1, B1, W2, B2, H, W, eps, WA, BA, WB, BB, Z, O, NK,
             C: tl.constexpr, CP: tl.constexpr, HID: tl.constexpr, HC: tl.constexpr, K: tl.constexpr,
             TH: tl.constexpr, TW: tl.constexpr, ZC: tl.constexpr, ZP: tl.constexpr, C2: tl.constexpr,
-            C2P: tl.constexpr, KS: tl.constexpr, EPI: tl.constexpr, PREC: tl.constexpr):
+            C2P: tl.constexpr, KS: tl.constexpr, EPI: tl.constexpr, PREC: tl.constexpr, BF: tl.constexpr = False, XB=None, SX: tl.constexpr = False):
     """fusedbw._cnx_fwd (SAVE) + epilogue. EPI 1: z = y WA + BA (stored [P, ZC]), c = z WB + BB (stored [P, C2]).
     EPI 2: out = PS_KS(Z + y WA + BA) stored NCHW [B, ZC / KS^2, H KS, W KS]."""
     BM: tl.constexpr = TH * TW
@@ -81,12 +83,15 @@ def _up_fwd(X, Y, XH, RS, DW, DB, LNW, LNB, W1, B1, W2, B2, H, W, eps, WA, BA, W
     hc = tl.arange(0, HC)
     for j in tl.static_range(HID // HC):
         w1 = tl.load(W1 + c[:, None] * HID + (j * HC + hc)[None, :])
-        h = tl.dot(xn, w1) + tl.load(B1 + j * HC + hc)[None, :]
+        h = tl.dot(_q(xn, BF), _q(w1, BF)) + tl.load(B1 + j * HC + hc)[None, :]
         h = 0.5 * h * (1.0 + tl.math.erf(h * 0.7071067811865476))
         w2 = tl.load(W2 + (j * HC + hc)[:, None] * CP + c[None, :])
-        out += tl.dot(h, w2)
-    out = _fence(out) + tl.load(B2 + c)[None, :] + tl.load(X + off, mask=msk, other=0.0)
+        out += tl.dot(_q(h, BF), _q(w2, BF))
+    xc = tl.load(X + off, mask=msk, other=0.0)
+    out = _fence(out) + tl.load(B2 + c)[None, :] + xc
     tl.store(Y + off, out, mask=msk)
+    if SX:
+        tl.store(XB + off, xc, mask=msk)
     q = tl.arange(0, ZP)
     qin = q < ZC
     zm = pin[:, None] & qin[None, :]
@@ -274,7 +279,13 @@ class UPTiles:
     b3r = (4, 16, 8, 1)
     b3d = (4, 16, 4, 1)
     nprog_per_sm = 8              # §14 sweep (B 4 x 270 x 480): 8.47 ms fwd+bwd vs 11.23 (§12 swap)
-    cnx = CNXTiles                # b1 / b2 of both ConvNeXt blocks
+    cnx = CNXTiles                # b1 / b2 of the decoder ConvNeXt block
+    ref = CNXTiles                # the refiner blocks
+
+
+class UPTilesBF(UPTiles):
+    """§18D: bf16 MLP dots and buffers in the refiner blocks; decoder and the 1x1 glue unchanged"""
+    ref = CNXTilesBF
 
 
 def _np2(n):
@@ -310,14 +321,15 @@ class _UpFn(torch.autograd.Function):
     def forward(ctx, u, *args):
         mod, tiles = args[-2], args[-1]
         up, ref = mod.upres, mod.ref
-        pin, dec, po, ri, rblk, ro = up.project_in, up.convnext, up.project_out, ref.inp, ref.blocks[0], ref.out
+        pin, dec, po, ri, ro = up.project_in, up.convnext, up.project_out, ref.inp, ref.out
         k = mod.k
         uc = u.contiguous(memory_format=torch.channels_last)
         B, CI, H, W = uc.shape
         dev = u.device
         a = F.conv2d(uc, pin.weight, pin.bias).contiguous(memory_format=torch.channels_last)
         p1, C1, C1P, K1, HID1, eps1 = _pack(dec)
-        p2, C2, C2P, K2, HID2, eps2 = _pack(rblk)
+        packs = [_pack(blk) for blk in ref.blocks]
+        p2, C2, C2P, K2, HID2, eps2 = packs[-1]             # last refiner block (fused with Ro in fwd2)
         ZC = po.weight.shape[0]
         ZP = _np2(ZC)
         CIP = _np2(CI)
@@ -334,26 +346,43 @@ class _UpFn(torch.autograd.Function):
             C=C1, CP=C1P, HID=HID1, HC=tiles.cnx.hc, K=K1, TH=th, TW=tw, ZC=ZC, ZP=ZP, C2=C2, C2P=C2P, KS=k, EPI=1,
             PREC=PREC, num_warps=nw, num_stages=ns)
         _rec("fwd1", k_fwd1)
-        d, xh2 = _cl(B, C2, H, W, dev=dev), _cl(B, C2, H, W, dev=dev)
-        rs2 = _cl(B, H, W, dev=dev)
+        rt = tiles.ref
+        xdt = torch.bfloat16 if rt.bf else torch.float32
+        xhb_ = lambda C: torch.empty(B, C, H, W, device=dev, dtype=xdt, memory_format=torch.channels_last)
+        xb_ = lambda C: torch.empty(B, C, H, W, device=dev, dtype=torch.bfloat16,
+                                    memory_format=torch.channels_last) if rt.bf_dw else None
+        inner = []                                          # (x, xhat, rstd) of refiner blocks 0 .. n-2
+        for p, C, CP, K, HID, eps in packs[:-1]:
+            yb, xhb, rsb = _cl(B, C, H, W, dev=dev), xhb_(C), _cl(B, H, W, dev=dev)
+            xb = xb_(C)
+            th, tw, nw, ns = _t(rt, "fwd", CP)
+            _cnx_fwd[(triton.cdiv(H, th) * triton.cdiv(W, tw), B)](
+                cc, yb, xhb, rsb, p["dw"], p["db"], p["lnw"], p["lnb"], p["w1"], p["b1"], p["w2"], p["b2"], H, W, eps,
+                C=C, CP=CP, HID=HID, HC=rt.hc, K=K, TH=th, TW=tw, SAVE=True, BF=rt.bf_fwd, XB=xb, SX=rt.bf_dw,
+                num_warps=nw, num_stages=ns)
+            inner += [xb if rt.bf_dw else cc, xhb, rsb]
+            cc = yb
+        d, xh2 = _cl(B, C2, H, W, dev=dev), xhb_(C2)
+        rs2, xb2 = _cl(B, H, W, dev=dev), xb_(C2)
         out = torch.empty(B, ZC // (k * k), H * k, W * k, device=dev, dtype=torch.float32)
         th, tw, nw, ns = tiles.fwd2
         k_fwd2 = _up_fwd[(triton.cdiv(H, th) * triton.cdiv(W, tw), B)](
             cc, d, xh2, rs2, p2["dw"], p2["db"], p2["lnw"], p2["lnb"], p2["w1"], p2["b1"], p2["w2"], p2["b2"],
             H, W, eps2, wk["ro"], wk["bro"], wk["ro"], wk["bro"], z, out, K2,
-            C=C2, CP=C2P, HID=HID2, HC=tiles.cnx.hc, K=K2, TH=th, TW=tw, ZC=ZC, ZP=ZP, C2=C2, C2P=C2P, KS=k, EPI=2,
-            PREC=PREC, num_warps=nw, num_stages=ns)
+            C=C2, CP=C2P, HID=HID2, HC=rt.hc, K=K2, TH=th, TW=tw, ZC=ZC, ZP=ZP, C2=C2, C2P=C2P, KS=k, EPI=2,
+            PREC=PREC, BF=rt.bf_fwd, XB=xb2, SX=rt.bf_dw, num_warps=nw, num_stages=ns)
         _rec("fwd2", k_fwd2)
-        ctx.save_for_backward(uc, a, xh1, rs1, y1, z, cc, xh2, rs2, d)
-        ctx.p = (p1, (C1, C1P, K1, HID1, eps1), p2, (C2, C2P, K2, HID2, eps2), wk, ZC, ZP, CI, CIP, k)
+        ctx.save_for_backward(uc, a, xh1, rs1, y1, z, d, *inner, xb2 if rt.bf_dw else cc, xh2, rs2)
+        ctx.p = (p1, (C1, C1P, K1, HID1, eps1), [q[0] for q in packs], [q[1:] for q in packs], wk, ZC, ZP, CI, CIP, k)
         ctx.tiles = tiles
         return out
 
     @staticmethod
     def backward(ctx, gout):
-        uc, a, xh1, rs1, y1, z, cc, xh2, rs2, d = ctx.saved_tensors
-        p1, m1, p2, m2, wk, ZC, ZP, CI, CIP, k = ctx.p
+        uc, a, xh1, rs1, y1, z, d, *ref_saved = ctx.saved_tensors          # ref_saved: (x, xhat, rstd) per block
+        p1, m1, ps, ms, wk, ZC, ZP, CI, CIP, k = ctx.p
         C1, C1P, K1 = m1[:3]
+        p2, m2 = ps[0], ms[0]                               # first refiner block (its b3 is fused with Ri in b3r)
         C2, C2P, K2 = m2[:3]
         tiles = ctx.tiles
         go = gout.contiguous()
@@ -371,7 +400,18 @@ class _UpFn(torch.autograd.Function):
                       TW=tw, PREC=PREC, num_warps=nw, num_stages=ns)
         _rec("g", k_g)
 
-        ga2, g2 = _cnx_bw_ga(cc, xh2, rs2, gd, p2, m2, tiles.cnx)
+        g2 = ()
+        for j in range(len(ps) - 1, 0, -1):                 # blocks n-1 .. 1: full backward, gd <- grad of block input
+            xj, xhj, rsj = ref_saved[3 * j:3 * j + 3]
+            gaj, gj = _cnx_bw_ga(xj, xhj, rsj, gd, ps[j], ms[j], tiles.ref)
+            C, CP, K = ms[j][:3]
+            th, tw, nw, ns = _t(tiles.ref, "b3", CP)
+            gxj = _cl(*xj.shape, dev=dev)
+            _cnx_b3[(triton.cdiv(H, th) * triton.cdiv(W, tw), B)](gaj, gd, gxj, ps[j]["dw"], H, W, C=C, CP=CP, K=K,
+                                                                TH=th, TW=tw, num_warps=nw, num_stages=ns)
+            gd, g2 = gxj, gj + g2
+        ga2, g0 = _cnx_bw_ga(*ref_saved[:3], gd, p2, m2, tiles.ref)
+        g2 = g0 + g2
         th, tw, nw, ns = tiles.b3r
         npg = _np(B * triton.cdiv(H, th) * triton.cdiv(W, tw), nps, nsm)
         gy1 = _cl(B, C1, H, W, dev=dev)
@@ -405,7 +445,7 @@ def _params(mod):
                      blk.pw_conv1.bias, blk.pw_conv2.weight, blk.pw_conv2.bias)
     return ((up.project_in.weight, up.project_in.bias) + b(up.convnext)
             + (up.project_out.weight, up.project_out.bias, ref.inp.weight, ref.inp.bias)
-            + b(ref.blocks[0]) + (ref.out.weight, ref.out.bias))
+            + sum((b(blk) for blk in ref.blocks), ()) + (ref.out.weight, ref.out.bias))
 
 
 def _fused_upres_forward(self, u):
@@ -413,14 +453,14 @@ def _fused_upres_forward(self, u):
 
 
 def swap_upres(model, tiles=UPTiles):
-    """§14: RefinedUpres(where="out", passes 1, plain 1-block refiner) -> the fused op (in place; parameters and
+    """§14: RefinedUpres(where="out", passes 1, plain refiner of n >= 1 blocks) -> the fused op (in place; parameters and
     state_dict unchanged). Returns the number swapped."""
     from refine import RefinedUpres
     n = 0
     for mod in model.modules():
         if isinstance(mod, RefinedUpres):
             assert mod.where == "out" and mod.passes == 1 and mod._cref_fn is None and not mod.temporal \
-                and mod._sym_fn is None and mod._edge_fn is None and len(mod.ref.blocks) == 1
+                and mod._sym_fn is None and mod._edge_fn is None and len(mod.ref.blocks) >= 1
             object.__setattr__(mod, "_up_tiles", tiles)
             mod.forward = types.MethodType(_fused_upres_forward, mod)
             n += 1

@@ -617,3 +617,376 @@ PSNR (dB) mean over 7 videos at training minutes:
 Ops: the scratch purge had emptied nerv_bench/data/uvg/{beauty,honey,shake}; restaged from local HiNeRV/datasets
 (sha256 == camera-ready manifest, 1500/1500) to /work/GROUP/nika_bitnodes/data/uvg. Nodes node01 and node02
 stalled >20 min in frame loading (busy nodes): excluded. Figure results/fig15_curves.png, table results/cmp15.json.
+
+## §16 plan (2026-12-24, PRE-REGISTERED; array 2361336): refiner depth on the fused kernels (src/explore16.py, fusedup.py)
+
+Why: the two lines have not been combined. nika-well §56 (eager, 120 min): refiner depth is the only refiner change that
+passes (b2 +0.127, p2 +0.131 dB; width and temporal latents fail). Here, fused c0 plateaus: +0.6-0.8 dB at 15 min but only
++0.1 at 120 min. Deeper refiners are a candidate for turning the extra epochs into quality. Until now swap_upres only took a
+1-block refiner.
+
+**Kernel** (no new Triton code): Ri stays fused with the first refiner block's b3 and Ro with the last block's forward; the
+blocks between are chained through _cnx_fwd / _cnx_b3. passes > 1 (p2) is still unsupported; b2 ties it in §56.
+Checks (local RTX 5000 Ada, shared with another job):
+* test16.py, one RefinedUpres vs fp64, refiner fp32, B 3 x 134 x 250 (partial edge tiles): n = 1..4 fused grads median
+  2.2-2.4e-3, worst 3.2e-3 (eager tf32 5-6e-4, worst 7.7e-4). n = 1 is bit-identical to the committed version.
+* test16m.py, whole segment, all --fused swaps vs eager (bf16 refiner): b2 / b4 grads median 2.2e-3 / 2.7e-3, worst
+  1.1e-2 / 1.4e-2; output 3.2e-3 / 4.4e-3 (weights perturbed by 0.02).
+* Upres fwd+bwd, B 2, interleaved: n = 1 / 2 / 3 / 4 fused 29.7 / 39.8 / 60.7 / 71.1 ms vs eager (uncompiled) 111.5 / 142.8 /
+  178.1 / 207.6. The GPU was contended: indicative only, s/epoch must be measured on cluster.
+
+**A. depth** (24 runs): b1 (= c0) / b2 / b4 blocks, params 5.775 / 5.811 / 5.766M (b2 is +0.63%, a small bias in its favour),
+all --fused, logmse, equal wall-clock 30 and 120 min, seeds 1, 2, ready + jockey.
+  Per arm vs b1 at 120 min, 4 pairs: PASS mean D_psnr >= +0.30 dB AND 4/4 > 0. The bar is high on purpose: the user wants
+  large effects (2026-12-16). b4 < +0.15 closes refiner depth. Report MS-SSIM, s/epoch and the 30-min deltas too.
+**B. TF32 control** (4 runs): eager c0, 240 epochs, --no_tf32, seeds 1, 2, vs §8's c0_e240 (29.26 ready, 34.62 jockey).
+  velvet-viola measured -1.1 dB from TF32 on Nika3D on this hardware; every fused kernel here uses tf32 dots, so this decides
+  whether the kernels' precision is costing quality. Mean gain >= +0.2 dB -> rework precision before any more kernel work.
+Launch: ./sync.sh; copy runs/specs16.jsonl to $B/specs; sbatch --array=0-27 --exclude=node01,node02,node07,node10
+cluster/array.sbatch specs16.jsonl
+
+**Launched 2026-12-24**: smokes 2361334 (ready b4 --fused, 3 min) and 2361335 (ready c0 --no_tf32, 4 epochs), then array 2361336
+(0-27, at most 8 at once), which starts only if both smokes exit 0. Outputs $B/runs/{smoke16,explore16}.
+**Smokes passed** (both exit 0, array released): b4 --fused reached 30 epochs in 3.0 min, 5.7 s/epoch (epochs 5-27, train_min) on RTX PRO
+6000, vs 3.81 for fused c0 (§13): x1.5 per epoch, so b4 gets about 2/3 of b1's epochs at equal time. Eager c0 --no_tf32: about
+9.4 s/epoch (3 epochs only) vs 7.26 with TF32.
+
+## §16 RESULT (2026-12-24; array 2361336, 28/28 finished with bitnodes.json; scored by src/cmp16.py)
+D_psnr (dB) vs b1 at equal training time, --fused, 5.77-5.81M params:
+
+| arm | s/epoch | ready s1 / s2, 120 min | jockey s1 / s2, 120 min | mean 120 | D MS-SSIM 120 | mean 30 | verdict |
+|---|---|---|---|---|---|---|---|
+| b2 | 4.43 | +0.27 / +0.33 | +0.26 / +0.26 | **+0.28** (4/4) | +0.0026 | +0.09 (4/4) | FAIL (bar +0.30), narrowly |
+| b4 | 5.73 | +0.58 / +0.76 | +0.54 / +0.56 | **+0.61** (4/4) | +0.0058 | +0.13 (4/4) | **PASS** |
+
+Absolute at 120 min (seed mean): ready b1 30.47, b2 30.77, b4 31.14; jockey b1 35.92, b2 36.17, b4 36.46. b1 is 3.81 s/epoch.
+* b4 wins with 2/3 of b1's epochs (~1255 vs ~1885). For scale, b1 itself gains only +0.53 (ready) / +0.66 (jockey) from 30 -> 120
+  min, so b4's gain is about what 4x the training time buys b1.
+* The gain grows with depth (b2 +0.28, b4 +0.61) and with time (b4 +0.13 at 30 min, +0.61 at 120). No sign of saturation at 4
+  blocks; deeper is untested.
+* Not measured: decode time of b4 (more full-resolution-side blocks, so slower), and any video other than ready / jockey.
+
+**TF32 control**: --no_tf32 minus TF32, eager c0 e240: ready +0.09 / -0.05, jockey +0.07 / +0.04, mean **+0.04** (3/4), under the
++0.2 bar and about seed noise. 9.35 vs 7.26 s/epoch (+29%). TF32 is not costing quality here; velvet-viola's -1.1 dB on Nika3D
+does not carry over. Keep TF32 dots. (Tested on the eager model at 240 epochs, not on the fused kernels or longer runs.)
+
+## §17 plan (2026-12-24, PRE-REGISTERED): 8 blocks, the other UVG videos, and decode time (src/depth17.py, bench17d.py)
+User (2026-12-24) approved: 14 runs + a decode job. All --fused, logmse, 120 min of training, parameter-matched, recipe as §16.
+**Kernel check, n = 8** (no code change to fusedup.py): test16 grads vs fp64 median 2.4e-3, worst 3.3e-3; test16m whole segment vs
+eager: b8 out 5.9e-3, grads median 6.7e-3, worst 1.9e-2 (b4: 4.4e-3 / 2.7e-3 / 1.4e-2), so the error grows with depth.
+**A. b8** (5.732M, -0.74%: slightly against it), seeds 1, 2, ready + jockey, vs §16's b4 (4 pairs): PASS mean D_psnr >= +0.30 dB and
+4/4 > 0 -> go deeper; mean < +0.15 -> depth is saturated, keep b4. Also report vs b1.
+**B. b4 vs b1 on beauty, bosphorus, honey, shake, yacht**, seed 1: the gain generalises if mean D_psnr >= +0.30 and 5/5 > 0.
+**C. decode** (bench17d.py): ms/frame at bs1 / bs8 and PSNR for b1 / b2 / b4 (trained) and b8 (random weights, time only), compiled
+eager and §10 fused deploy, interleaved in one process. §8's rule: fused decode <= the stock b1 decode time.
+Gate: 3-minute ready b8 smoke must exit 0 before the array starts.
+**Launched 2026-12-24**: smoke 2367469, array 2367470 (0-13, at most 8 at once, afterok smoke), decode 2367471. Outputs
+$B/runs/{smoke17,explore17}, $B/runs/bench17d.json.
+**First launch failed, nothing trained**: smoke 2367469 hit an uncorrectable ECC error on node09 while loading frames (bad GPU; the gate
+cancelled the array); decode 2367471 crashed on argv parsing (explore08 reads sys.argv at import; fixed). bench17d.py --check
+(local): fused10_mixed vs eager, one frame, rel diff 5.6e-3 / 5.5e-3 / 6.3e-3 / 7.1e-3 for b1 / b2 / b4 / b8.
+**Relaunched** without node09: smoke 2368387, array 2368388, decode 2368389. Bars unchanged.
+Smoke 2368387 passed: b8 --fused 8.27 s/epoch, 41.7 GiB peak. Array 2368388 released.
+**Decode job 2368389: timings INVALID**, PSNRs fine. With all 8 models in one process torch.compile hit recompile_limit (8) and ran the
+later ones eagerly. bench17d.py now times one model at a time, resets dynamo in between and fails if the limit is hit. Rerun: 2368474.
+
+## §17C RESULT: decode time vs depth (2026-12-24; job 2368474, RTX PRO 6000 node15; bench17d.py; $B/runs/bench17d_v2.json)
+ms per 1080p frame, one segment block, median of 3 rounds (range <= 3%); PSNR on every 5th ready frame, §16 120-min s1 runs:
+
+| blocks | compiled eager bs1 / bs8 | §10 fused bs1 / bs8 | PSNR eager -> fused |
+|---|---|---|---|
+| 1 | 0.956 / 1.253 | 0.589 / 0.477 | 30.449 -> 30.444 |
+| 2 | 1.173 / 1.432 | 0.731 / 0.600 | 30.704 -> 30.701 |
+| 4 | 1.603 / 1.784 | 1.006 / 0.836 | 30.997 -> 30.997 |
+| 8 | 2.472 / 2.494 | 1.493 / 1.306 | (random weights) |
+
+* §8's rule (fused <= eager b1): b2 passes. **b4 passes at bs8 (-33%) and misses at bs1 (+5%)**. b8 misses both (+56% bs1, +4% bs8).
+* Fused vs fused, b4 costs x1.71 (bs1) / x1.75 (bs8) of b1. Each refiner block adds about 0.12-0.14 ms.
+* Fusion is worth x1.6-1.7 at bs1 and x1.9-2.6 at bs8, and is lossless here (<= 0.005 dB). This also confirms §10's precision
+  recipe on the RTX PRO 6000 (its open item).
+
+## §17A/B RESULT (2026-12-24; array 2368388, 14/14 finished; src/cmp17.py)
+**A. b8 vs b4 at equal 120 min: PASS.** D_psnr ready +0.53 / +0.29, jockey +0.38 / +0.22, mean **+0.35** (4/4 > 0), MS-SSIM +0.0030.
+8.25 s/epoch, ~873 epochs vs b4's ~1256 and b1's ~1885. Against b1: **+0.96 dB** (ready +1.11 / +1.04, jockey +0.91 / +0.78),
+MS-SSIM +0.0088. Seed means at 120 min:
+
+| blocks | 1 | 2 | 4 | 8 |
+|---|---|---|---|---|
+| ready | 30.47 | 30.77 | 31.14 | 31.55 |
+| jockey | 35.92 | 36.17 | 36.46 | 36.76 |
+
+Each doubling of depth has added about +0.3 dB (+0.28, +0.33, +0.35) and it has not flattened by 8.
+
+**B. b4 vs b1 on the other five videos (seed 1): FAIL**, mean +0.25 (bar +0.30), though 5/5 > 0:
+
+| video | b1 | b4 | D_psnr | D MS-SSIM |
+|---|---|---|---|---|
+| yacht | 31.21 | 31.66 | +0.44 | +0.0039 |
+| bosphorus | 37.04 | 37.44 | +0.39 | +0.0020 |
+| shake | 36.95 | 37.22 | +0.27 | +0.0014 |
+| beauty | 34.14 | 34.22 | +0.08 | +0.0021 |
+| honey | 39.49 | 39.56 | +0.07 | +0.0002 |
+
+All 7 videos, seed 1: +0.34. The gain is real but depends on content: beauty and honey barely move, and one seed cannot separate
++0.07 from noise (seed spread up to 0.17 on ready / jockey). Ready + jockey overstate the 7-video average, so depth claims should
+quote all 7. Untested: b8 on these five, b8 at 30 / 60 min, deeper than 8.
+
+## §18 plan (2026-12-25, PRE-REGISTERED): where depth pays, 8-bit weights, bf16 refiner kernels (src/depth18.py, quant18.py)
+User approved 2026-12-25: 21 training runs, two checkpoint checks, and a bf16 version of the refiner training kernels.
+**A. b8 on the other five videos**, 120 min, seed 1, vs §17's b1 / b4: the gain generalises if b8 vs b1 has mean D_psnr >= +0.30 dB and
+5/5 > 0 (same bar as §17B). Quote the 7-video seed-1 mean for b4 and b8.
+**B. Budget**: ready + jockey, seeds 1, 2: b1 / b4 / b8 at 60 min, b8 at 30 min (b1 / b4 at 30 min from §16). Depth pays at a budget if
+mean D_psnr vs b1 >= +0.30 and 4/4 > 0. Training ~24 GPU-h for A + B.
+**C. Checkpoints** (quant18.py; §16-17 120-min runs, 4 depths x 2 videos x 2 seeds, every 5th frame):
+  1. weights-only 8-bit (and 6-bit), whole model / refiner only / rest only. Depth survives if b8 - b1 at Q8 is within 0.10 dB of the
+     unquantized gap. Bytes count the shared refiner once: state_dict repeats it for each of the 4 segments.
+  2. trained b8 through the §10 fused deploy: pass if |D| <= 0.01 dB on all 4.
+**D. bf16 refiner training kernels**: bf16 dot operands and bf16 chunk buffers in the refiner only (the eager recipe already trained the
+refiner in bf16). Adopt only if >= 1.3x faster per refiner block AND PSNR matches in paired runs. A-C use the current kernels.
+The array reads ~/Projects/nika_bitnodes/src live: do NOT sync kernel changes there until it ends; D goes to a separate directory.
+
+**Launched 2026-12-25**: quant18 2380216, array 2380217 (0-20, at most 8 at once), tile sweep 2380261 (bench18.py) and quant18b 2380356 from
+~/Projects/nika_bitnodes_dev (separate copy, so the array's code does not change under it).
+**D, gradient check** (test18.py, local, one RefinedUpres vs fp64; median / worst over parameters):
+| blocks | eager bf16 recipe | fused tf32 (current) | fused bf16 (new, opt-in UPTilesBF) |
+|---|---|---|---|
+| 1 | 1.8e-3 / 7.4e-3 | 2.2e-3 / 2.8e-3 | 2.4e-3 / 4.4e-3 |
+| 4 | 6.9e-3 / 9.7e-3 | 2.3e-3 / 3.2e-3 | 4.0e-3 / 5.7e-3 |
+| 8 | 8.5e-3 / 1.1e-2 | 2.4e-3 / 3.3e-3 | 5.2e-3 / 7.5e-3 |
+The script's bar (<= 1.25x the eager recipe) FAILS at n = 1 on the median only: tf32 fused is already at 1.2x there. n = 2, 4, 8 pass.
+**C, follow-up quant18b.py is EXPLORATORY** (designed after seeing the first Q8 numbers): 8-bit per weight group, and mixed recipes.
+
+**§18C RESULT** (quant18 2380216, quant18b 2380356; 16 runs, every 5th frame; mean over ready + jockey, seeds 1, 2; loss vs fp32, then gain over
+b1 at the same recipe):
+| recipe | b1 | b2 | b4 | b8 | MB b1 -> b8 |
+|---|---|---|---|---|---|
+| fp32 | 0 | 0 / +0.26 | 0 / +0.57 | 0 / +0.92 | 23.1 -> 22.9 |
+| Q8 everything | -1.00 | -0.79 / +0.47 | -1.33 / +0.24 | -1.41 / +0.51 | 5.46 -> 5.51 |
+| Q8 only the operators' input 1x1 | -0.78 | -0.53 | -0.52 | -0.78 | |
+| Q8 only the refiner | -0.09 | -0.14 | -0.84 | -0.68 | |
+| **Q8 basis + decoder, fp16 operators + refiner** | **-0.07** | **-0.07 / +0.26** | **-0.06 / +0.58** | **-0.04 / +0.95** | **5.54 -> 5.80** |
+* Pre-registered bar (Q8-all gap within 0.10 dB of the unquantized gap): **FAIL** (+0.51 vs +0.92). Naive Q8 is broken at every depth, b1 included.
+* EXPLORATORY fix (recipe chosen on the same runs): the operators' input 1x1 (§10's bf16-sensitive layer; ~1.2k weights each) and the deep
+  refiner need > 8 bits. fp16 there keeps the whole depth gain; b8 is +5% bytes vs b1. 10-bit nets lose 0.11-0.18, 12-bit 0.04-0.06.
+* Fused deploy of trained b8: +0.010 / +0.010 / +0.010 / +0.012 dB vs eager. Nominally misses |D| <= 0.01 on 3 of 4, always upward: no loss.
+**§18D sweep 1** (2380261, ms, 5 x 270 x 480, C 64): current 4.80 (fwd 1.12, b1 1.53, b2 1.73, b3 0.42); tf32 re-tuned ~4.44 (x1.08); bf16 b1
+1.05. bf16 forward dots are slower than tf32 (0.91 vs 0.81), so the forward stays tf32. Round 2: x and ga in bf16 for the dw7 weight grad
+(bench18b, 2380922); full step: bench18c, 2380987.
+
+**§18E plan (2026-12-25, PRE-REGISTERED before any b8 run on these videos finished)**: confirm §18C's mixed recipe on videos it was not chosen on
+(quant18c.py; b1 / b4 / b8, 120 min, seed 1, beauty / bosphorus / honey / shake / yacht, every 5th frame). Recipe fixed: 8-bit basis + decoder,
+fp16 operators + refiner. PASS if the mean loss vs fp32 is <= 0.10 dB for each of b1, b4, b8 AND the mean b8 - b1 gap is within 0.10 dB of
+the fp32 gap. fp16-only and Q8-everything are reported for reference. Job 2381338, runs after array tasks 0-4.
+
+**§18D sweep 2 + full step** (2380922, 2380987; RTX PRO 6000, interleaved in one process, median of 5):
+| blocks | current step ms | tf32 re-tuned | bf16 | speedup | GiB cur -> bf16 | s/epoch cur -> bf16 |
+|---|---|---|---|---|---|---|
+| 1 | 99.2 | 100.4 | 95.8 | x1.04 | 6.5 -> 5.9 | 3.77 -> 3.64 |
+| 4 | 149.3 | 145.6 | 129.3 | x1.16 | 8.7 -> 7.1 | 5.67 -> 4.91 |
+| 8 | 216.3 | 209.5 | 176.3 | x1.23 | 11.1 -> 8.3 | 8.22 -> 6.70 |
+Per refiner block: sum of isolated stages 4.80 -> 3.38 ms (x1.42); marginal cost in the real step, (b8 - b1) / 7, 16.7 -> 11.5 ms (x1.46).
+**Speed half of the adoption bar (>= 1.3x per block): PASS.** Tiles now in fusedbw.CNXTilesBF; test18 with them: n = 1 still misses the
+1.25x-eager median bar (2.4e-3 vs 1.8e-3), n = 2, 4, 8 pass. tf32 re-tuning alone is only x1.03, not adopted.
+**Paired PSNR runs, PRE-REGISTERED** (depth18d.py, bitrun --fused_bf16; b8, ready + jockey, seeds 1, 2, vs §18B's 60-min tf32 b8):
+  * t49 (48.9 min = equal epochs): precision costs nothing if mean D_psnr >= -0.05 dB and no run is below -0.20 (seed spread is up to 0.17).
+  * t60 (equal time): mean D_psnr > 0. Expected size: a few hundredths to 0.15 dB, so 4 pairs may not resolve it.
+  Adopt if t49 passes and t60 mean is not negative. Check epochs_done within 3% for t49.
+
+**§18A RESULT: PASS** (b8 on the other five videos, 120 min, seed 1): mean +0.40 dB vs b1 (bar +0.30), 5/5 > 0.
+| video | b1 | b4 | b8 | b8 - b1 | b8 - b4 |
+|---|---|---|---|---|---|
+| bosphorus | 37.04 | 37.44 | 37.99 | +0.95 | +0.55 |
+| yacht | 31.21 | 31.66 | 31.77 | +0.56 | +0.12 |
+| shake | 36.95 | 37.22 | 37.23 | +0.28 | +0.01 |
+| beauty | 34.14 | 34.22 | 34.29 | +0.14 | +0.06 |
+| honey | 39.49 | 39.56 | 39.57 | +0.08 | +0.01 |
+All 7 videos, seed 1: b4 +0.34, b8 +0.58 vs b1; b8 - b4 +0.24, but on these five only +0.15 and nearly all of it is bosphorus.
+One seed: the gains on honey (+0.08) and beauty (+0.14) are inside seed spread (up to 0.17).
+§18E first attempt 2381338 crashed on shake: bench17d.build hardcoded T = 600 (shake has 300 frames). Fixed (T argument) and rerun with an
+all-frames check, because every-5th-frame PSNR on bosphorus read 37.86 where training logged 37.04.
+
+**§18E RESULT: PASS** (2382363; five videos the recipe was not chosen on, seed 1). Mixed recipe (8-bit basis + decoder, fp16 operators + refiner):
+| | b1 | b4 | b8 | b8 - b1 gap |
+|---|---|---|---|---|
+| mean loss vs fp32 (bar 0.10) | 0.069 | 0.066 | 0.045 | fp32 +0.386, mixed +0.410 |
+Sizes 5.46-5.55 MB (b1), 5.74-5.80 MB (b8). Q8-everything gap +0.211. Per-video the bar is on the mean: shake alone loses 0.15 (b1), 0.14 (b4),
+0.09 (b8), and yacht b4 0.11.
+**PSNR definitions (checked, not a bug)**: fit.py's logged psnr averages per-channel PSNRs, each with that channel's own GT range as the peak
+(bosphorus 0.99 / 0.84 / 0.82, yacht 1.00 / 0.85 / 0.84); prec10.score pools the MSE over channels with one global range; psnr_frame is the
+camera-ready metric (peak 1, per frame). Logged psnr is therefore 0.9-1.0 dB below psnr_frame on bosphorus and yacht, ~0.0-0.2 on the other three.
+Rebuilding the pooled number from the logged per-channel errors matches the scorer to <= 0.06 dB (after bosphorus's 0.988 range); the rest is
+unexplained but small (the scorer runs the eager bf16 refiner, training evaluated through the fused kernels).
+Depth gains do not depend on the metric: five-video mean b8 - b1 = +0.40 logged / +0.39 pooled / +0.39 psnr_frame; b4 - b1 = +0.25 / +0.23 / +0.24.
+Quote psnr_frame when comparing with the paper's benchmark.
+
+**§18B RESULT** (array 2380217, 21/21 finished, no tracebacks; ready + jockey, seeds 1, 2; tf32 kernels; cmp18.py). Mean D_psnr at equal training time:
+| budget | b4 - b1 | b8 - b1 | b8 - b4 |
+|---|---|---|---|
+| 30 min | +0.13 (4/4) | +0.21 (4/4) | +0.08 (3/4) |
+| 60 min | **+0.40 (4/4)** | **+0.64 (4/4)** | +0.24 (4/4) |
+| 120 min | +0.61 (4/4) | +0.96 (4/4) | +0.35 (4/4) |
+Bar (>= +0.30 vs b1 and 4/4): PASS at 60 min for b4 and b8, FAIL at 30 min for both. b8 is on top at every budget tested, though at 30 min it
+only ties b4 on jockey. b8 at 60 min beats b1 at 120 min by +0.45 (4/4, min +0.28).
+Caveat: ready + jockey are the videos where depth helps most (§18A), so on average content the short-budget gains should be smaller.
+**§18D pairs, INTERIM (seed 1 only, 2 of 4 pairs)**: t49 -0.09 ready, -0.01 jockey; t60 +0.14 ready, +0.29 jockey. jockey t49 reached 419 epochs
+vs 436 (-3.9%, outside the 3% check, so it slightly understates bf16). No verdict until seed 2.
+
+**§18D RESULT: pre-registered adoption rule FAILS, narrowly, on the equal-epoch arm; equal time is a clear win** (array 2382001, 8/8 finished;
+b8, D_psnr vs the 60-min tf32 b8):
+| | ready s1 | ready s2 | jockey s1 | jockey s2 | mean | bar |
+|---|---|---|---|---|---|---|
+| t49, ~equal epochs | -0.090 | -0.123 | -0.006 | -0.025 | **-0.061** | >= -0.05, none < -0.20: FAIL |
+| t60, equal time | +0.138 | +0.103 | +0.292 | +0.163 | **+0.174 (4/4)** | > 0: PASS |
+* bf16 trains at 6.78-7.00 s/epoch vs 8.22-8.28 (x1.21 in real runs; bench x1.23).
+* t49 got 1.8% fewer epochs than its pairs on average (jockey s1 -3.9%, outside the 3% check). t60 vs t49 is +0.235 dB for +23% epochs, so
+  that shortfall is worth ~0.02 dB: post hoc, precision cost ~0.04 dB. This does NOT change the verdict. All 4 are negative, so bf16
+  probably has a small real cost.
+* On the project's criterion (PSNR at equal training time) bf16 wins by +0.17. Kept opt-in (--fused_bf16) until the user decides.
+
+## §19 plan (2026-12-25, PRE-REGISTERED): deeper refiners with the bf16 kernels at the paper's 30 minutes (src/depth19.py, cmp19.py)
+
+User: "I would rather go for paper-comparable 30min runs instead of 120 minute runs". This replaces the proposed 120-min b8 runs.
+Protocol = §15's: UVG size 6, all 7 videos, RTX PRO 6000, 30 training minutes (eval time excluded), 1 seed (as the paper), curve evals
+every 1.5 min, paper metric psnr_frame. Baselines already run: paper Nika 34.45, c0f (= b1, tf32 fused kernels) 35.05.
+**Runs** (14, 7 GPU-h train): b4bf and b8bf = b4 / b8 with --fused_bf16, seed 1. b4 is included because at 30 min tf32 b8 only tied it on
+jockey, so the best depth at this budget is open.
+**Verdicts** (final psnr_frame, 7-video mean, per arm):
+  * vs c0f: PASS iff mean >= +0.30 dB and >= 6/7 videos > 0 (the project's large-effect bar). Below that but > 0 on >= 6/7 = small gain.
+  * b8bf vs b4bf: pick the higher mean; a gap under 0.05 dB is a tie, and then b4 wins (cheaper decode, 1.01 vs 1.49 ms/frame at bs 1).
+  * vs paper: reported, with the minutes needed to reach the paper's 30-min PSNR. Not a pass/fail.
+Expectation, stated before launch: FAIL of the +0.30 bar is likely. In psnr_frame, seed-1 tf32 b8 - c0f at 30 min is +0.32 ready, +0.05
+jockey, and those are the videos where depth helps most; bf16 adds about 20% more epochs.
+Caveats: one seed (spread up to 0.17 per video), and c0f uses tf32 kernels (bf16 would speed it up by only x1.04).
+
+## §19 RESULT (array 2384473, 14/14 finished, no tracebacks): +0.30 bar FAILS narrowly; b8bf is the best 30-min model, +0.87 dB over the paper
+
+psnr_frame, mean over 7 videos (cmp19.py; seed 1):
+| | 5 | 10 | 15 | 20 | 25 | 30 min | min to paper's 30-min PSNR (mean) |
+|---|---|---|---|---|---|---|---|
+| paper Nika | 31.09 | 32.32 | 33.14 | 33.87 | 34.27 | 34.45 | 30 |
+| c0f (1 block) | 32.98 | 33.77 | 34.27 | 34.66 | 34.93 | 35.05 | 17.2 |
+| b4bf | 32.92 | 33.86 | 34.39 | 34.82 | 35.12 | 35.25 | 15.3 |
+| b8bf | 32.51 | 33.69 | 34.33 | 34.85 | 35.18 | 35.32 | 15.8 |
+
+| final dB | ready | jockey | yacht | shake | bosphorus | honey | beauty | mean |
+|---|---|---|---|---|---|---|---|---|
+| b8bf - c0f | +0.49 | +0.28 | +0.17 | +0.07 | +0.72 | +0.03 | +0.14 | **+0.269** (7/7) |
+| b4bf - c0f | +0.30 | +0.15 | +0.20 | +0.15 | +0.48 | +0.03 | +0.08 | **+0.198** (7/7) |
+| b8bf - b4bf | +0.19 | +0.13 | -0.03 | -0.08 | +0.24 | -0.01 | +0.06 | +0.071 (4/7) |
+| b8bf - paper | +1.36 | +1.23 | +0.97 | +0.54 | +1.38 | +0.28 | +0.33 | **+0.871** (7/7) |
+* vs c0f: both arms miss the +0.30 bar (0.27, 0.20) with 7/7 > 0 = "small gain" by the pre-registered wording.
+* b8bf vs b4bf: +0.071 is above the 0.05 tie margin, so the rule picks b8. Not robust: 4/7 videos, one seed, and
+  bosphorus alone is about half of the summed gain.
+* The curves are mid-schedule points of 30-min runs, not separate short-budget runs.
+
+## §20 plan (2026-12-25): residual anatomy + runtime hotspots of the 30-minute models (src/resid20.py, prof20.py, cluster/resid20.sbatch)
+
+User: "can we pair that with another cycle of residual analysis? And ideally some runtime diagnostics? ... if we've got any hotspots".
+No training. Diagnostic: the readings are fixed here, before any number exists.
+**Residuals**, 7 videos, seed 1: c0f / b4bf / b8bf at 30 min, b1 / b8 at 120 min (+ b8 120 min seed 2 on ready, jockey). Decode gate: psnr_frame
+within 0.05 of the log. Definitions as nika-well §28 / §35 / §37 / §48b: space x time spectra, cell shares, structure x motion strata, 4x4 phase,
+time and segment seams, borders, block concentration, correlation between arms. Then the §36 CNN probe (3 frames, RF 21, 15 min,
+held out) on c0f and b8bf: how much a local filter on the output could still recover (earlier: ready 0.71 stock, 0.605 with a 1-block refiner).
+Readings:
+ * undertrained vs structural: error share that b8 at 120 min removes from b8bf at 30 min, by band and stratum.
+ * depth absorbs the local residual if the b8bf probe gain is <= half of c0f's on the same video; >= 70% = the pattern remains (§44's rule).
+ * a localised hotspot = seam or border MSE ratio >= 1.5, phase edge / interior >= 1.10, or >= 30% of the error in the worst 1% of blocks.
+ * noise-like video: probe gain < 0.1 dB, residual lag-1 correlation near 0 and b8-c0f residual correlation > 0.95.
+**Runtime** (one GPU, one process): b1 tf32 / b4, b8 bf16 training step: kernel table, SOAP share and spikes, GPU idle time (wall - summed kernel
+time), launches; fused10_mixed decode at bs 1 and 8: kernel table. A hotspot = one kernel or stage >= 15% of the step with a plausible cut.
+
+## §20 RESULT, runtime (job 2385248; prof20.py, results/s20/prof20.json)
+| ms/step | b1 tf32 | b4 bf16 | b8 bf16 |
+|---|---|---|---|
+| full step, wall | 102.0 | 145.3 | 190.7 |
+| fwd + bwd | 63.3 | 94.6 | 137.8 |
+| SOAP (difference) | 38.7 | 50.7 | 52.9 (28%) |
+| GPU idle = wall - summed kernel time | 9.5 | 20.9 | 20.3, only ~3 of it in fwd + bwd |
+| launches | 14.9k | 16.1k | 17.7k |
+* b8 fwd + bwd: ConvNeXt / upres kernels 100 ms (_cnx_b1 30, _cnx_b2 30, _cnx_fwd 20, _cnx_b3 7), operators 12, partial sums + fills 6.6.
+* SOAP: hundreds of tiny per-tensor launches, QR every 10th step (isolated step median 50 ms, max 128). The table profiles only 4 steps, so the
+  QR share, and with it SOAP kernel time vs idle time, is approximate. SOAP is off limits by the user's decision; not touched.
+* Decode b8 bs 1: 1.47 ms, of which the 7 middle refiner blocks 0.89 (64% of kernel time, 0.13 ms each); nothing else above 9%.
+
+## §20 RESULT, residuals (array 2385249, 7/7; cmp20.py, results/s20)
+Gate: 34 of 37 decodes within 0.05 dB; ready b8 120-min s1 / s2 and yacht b8 120-min read 0.06-0.09 low, and every decode is slightly low.
+Cause confirmed (probe20.py gate): it is the eager refiner's bf16. With the refiner in tf32 the ready decodes match the log: b8 120 min 31.720 vs 31.724
+(bf16 31.666), b8bf 30 min 30.497 vs 30.499 (bf16 30.480). So bf16 refiner DECODING costs 0.02-0.09 dB here, most on the long-trained b8.
+| global MSE, dB | ready | jockey | yacht | bosphorus | shake | honey | beauty |
+|---|---|---|---|---|---|---|---|
+| depth at 30 min (c0f -> b8bf) | 0.50 | 0.35 | 0.17 | 0.73 | 0.09 | 0.03 | 0.14 |
+| depth at 120 min (b1 -> b8) | 1.07 | 0.88 | 0.50 | 0.95 | 0.27 | 0.07 | 0.12 |
+| 4x training, 1 block | 0.62 | 0.56 | 0.41 | 0.55 | 0.11 | 0.10 | 0.12 |
+| 4x training, 8 blocks | 1.19 | 1.09 | 0.74 | 0.77 | 0.29 | 0.15 | 0.10 |
+| residual correlation c0f vs b8bf | 0.69 | 0.75 | 0.75 | 0.75 | 0.82 | 0.94 | 0.94 |
+* **No localised hotspot** by the fixed thresholds: segment-seam ratio <= 1.13, border <= 1.24, 4x4 phase <= 1.03, worst 1% of blocks <= 11% of the error.
+* **Fast and fine**: 61-72% of the b8bf error has a period under 8 frames; 41-76% is above 1/8 cyc/px. Bands below 1/32 cyc/px are reproduced to
+  within 1%; above 1/4 cyc/px 48-89% of GT's energy is missing.
+* **b8 at 30 min is undertrained on the four videos where depth pays**: 4x time gives 0.74-1.19 dB, most of it at 1/64-1/8 cyc/px (ready, jockey 1.3-2.4 dB
+  there) and in the most textured quintile. b1 gets only 0.41-0.62 from the same time.
+* **honey, beauty look noise-like**: error flat over structure and motion quintiles, lag-1 correlation 0.05-0.07, two different models agree at 0.94,
+  4x training buys 0.10-0.15. Formally they miss the > 0.95 correlation reading (0.94 / 0.935). Shake is in between.
+* Seeds of b8 at 120 min correlate 0.70 (ready) / 0.80 (jockey); 0.8-0.9 above 1/8 cyc/px, 0.2-0.5 below 1/32: fine error is systematic.
+* **CNN probe: first run INVALID.** 7 of 14 fits had ~0 gain (<= 0.004 dB) on their own TRAINING frames (e.g. ready b8bf -0.0003): the probe collapsed, as twice in
+  nika-well §44. No reading from it. Rerun with probe20.py (unit-RMS target, warmup + cosine, clipping, 2 inits), array 2387056.
+
+## §20 RESULT, CNN probe rerun (array 2387056, 7/7 jobs; probe20.py, results/s20/<video>/p20_*.json)
+Held-out gain of the probe, dB; a fit counts only if its own train gain is > 0.01 dB. **10 of 28 fits collapsed again** (train gain <= 0.005):
+jockey b8bf x2 and c0f x1, beauty all 4, bosphorus c0f x1, yacht c0f x2. The stabilisation did not cure it; cause unknown.
+| | ready | bosphorus | honey | shake | jockey | yacht | beauty |
+|---|---|---|---|---|---|---|---|
+| c0f | 0.650 | 0.498 (1 init) | 0.151 | 0.146 | 0.456 (1 init) | - | - |
+| b8bf | 0.481 | 0.391 | 0.124 | 0.093 | - | 0.322 | - |
+| b8bf / c0f | 74% | 78% | 82% | 64% | - | - | - |
+* Where both inits trained they agree within 0.01 dB.
+* By the fixed rule the local pattern REMAINS on ready, bosphorus, honey (>= 70%); shake is between; no video reaches "absorbed" (<= 50%).
+  Jockey, yacht, beauty: no reading.
+* Not evidence of a structural limit: each probe had ~15 min of its own training on GT, and b8bf is undertrained on ready / bosphorus, where
+  4x training gives more (1.19 / 0.77) than the probe (0.48 / 0.39). Whether the b8 120-min residual still holds it was not tested.
+
+## §21 plan (2026-12-26, PRE-REGISTERED): b8bf under the paper's 23 GiB cap, and why Bosphorus loses to HiNeRV
+30-min comparison with the camera-ready runs (size 6, psnr_frame, mean of 7): b8bf 35.32, HiNeRV 35.10, paper NIKA 34.45. b8bf wins 4/7;
+bosphorus -0.95, ready -0.69, honey -0.10. The paper runs were capped at 23 GiB (NB_MEM_GIB); ours were not and logged 41.7 GiB.
+**The 41.7 GiB was data loading, not training**: fit.main holds v, v - mean and vz (3 x 13.9 GiB float32) while z-scoring. Every max_mem_gib
+from fit.py on 600-frame UVG is that number.
+**A. Cap.** bitrun.py --mem_gib 23 caps the whole process like nb_hook. With the float video, a 2-min smoke hit OOM after epoch 1 (21.2 GiB
+allocated in training); step memory follows the largest per-segment group among the 16 random frames. Fix: the video is kept as uint8 and
+z-scored per batch, checked bit-identical to fit.py's tensor at load (U8Video). Smoke 2402520 (3 min, bosphorus): 17.9 GiB peak reserved incl.
+loading, same speed (26 epochs at 3.00 min; uncapped 26 at 3.02). No change to model, batch or loss. Array 2402620: 7 videos, 30 min, seed 1.
+  Reading: the cap costs nothing if |mean delta| vs explore19 b8bf <= 0.05 dB.
+**B. Bosphorus.** Hypothesis: 4 hard segments store a nearly static scene 4 times (time-rank fraction 0.18 vs 0.73 on ready, nika-well §27).
+nika-well §43 had lpyr [1,2] at +0.57 over seg4 there (6M, 3 seeds), +0.43 with the 1-block refiner; never carried into the deep / fused model.
+test21.py: fused == stock on seg4, seg1, lpyr with 8 blocks (output 5e-3, gradients 3-5e-3 relative). Array 2402657, bosphorus, 30 min, cap 23:
+lpyr s1, lpyr s2 (5.691M), seg1 s1 (one unsegmented model, 5.754M), seg4 = b8bf s2 (5.732M).
+  Reading: segmentation is the problem if mean lpyr - mean seg4 >= +0.30 dB; seg1 near lpyr = sharing alone, seg1 near seg4 = the pyramid matters.
+  Gap to close: HiNeRV - b8bf = 0.95 dB.
+HiNeRV's own bosphorus error cannot be decoded: the t4_main snapshots and its env were purged from /scratch.
+
+## §21 RESULT (2026-12-26): the cap costs nothing; Bosphorus was losing to its own time segments
+Arrays 2402620 and 2402657, all 11 runs reached FINAL at 30.00 min, 0 alloc retries. psnr_frame.
+**A. Cap: PASS.** Capped / uncapped (explore19): ready 30.665/30.499, jockey 35.827/35.817, beauty 34.139/34.197, bosphorus 38.222/38.191,
+honey 39.583/39.571, shake 37.095/37.093, yacht 31.864/31.858. Mean 35.342 vs 35.318 (+0.024, inside +-0.05). HiNeRV 35.10.
+Whole-process peak: 17.9 GiB allocated (loading; 13.1 in training), 19.7 reserved (21.4 on shake). The 17.9 reserved from the 3-min smoke was too low.
+**B. Bosphorus, all capped, 1 GPU, 30 min:** seg4 38.222 / 38.296 (mean 38.259); lpyr 38.570 / 38.743 (mean 38.657, +0.40: meets the >= +0.30
+reading); seg1 39.021 (1 seed, +0.76 over seg4, +0.36 over lpyr). HiNeRV 39.14. So sharing over time is what matters and the pyramid is not needed:
+one unsegmented model closes about 0.76 of the ~0.9 dB gap. Caveat: seg1 also ran more epochs (343 vs ~265 for seg4), so the gain mixes
+sharing with speed; parameters differ by 0.4%.
+
+## §21c plan (PRE-REGISTERED): seg1 on all 7 videos
+specs21c.jsonl: seg1 b8bf, cap 23, 30 min: bosphorus s2, and yacht, ready, jockey, beauty, honey, shake s1. Compared with the capped seg4 runs above.
+  Bosphorus confirmed if the 2-seed seg1 mean - seg4 mean >= +0.50. seg1 becomes the default for all videos if its 7-video mean (s1) beats seg4's
+  by >= 0.10 dB; otherwise segmentation is a per-video choice. A video counts as a win or loss only beyond +-0.17 dB (our repeat-run spread).
+  Expected from nika-well sec 43 (lpyr): static videos gain, jockey and ready lose.
+
+### §21c interim (2026-12-26): 4 of 7 videos in; beauty, honey, shake crashed at load (wrong data path in specs21c) and are rerunning as array 2404634 (specs21d.jsonl)
+seg1 / seg4, capped, s1, 30 min: ready 30.828/30.665 (+0.16), jockey 35.978/35.827 (+0.15), yacht 32.231/31.864 (+0.37), bosphorus 39.021/38.222 (+0.80).
+Bosphorus s2: seg1 38.991 vs seg4 38.296. Two-seed means 39.006 vs 38.259 = +0.75: CONFIRMED (bar +0.50). HiNeRV 39.14.
+Ready and jockey did NOT lose as expected; both are inside the +-0.17 noise band. seg1 runs ~343 epochs vs 264.
+
+### §21c RESULT (2026-12-26): seg1 beats seg4 on the 7-video mean by +0.25 dB (bar +0.10): PASS, unsegmented is the new default at size 6 / 30 min
+psnr_frame, cap 23, 30 min, s1, seg1 / seg4 / (seg1 - HiNeRV): ready 30.828 / 30.665 (-0.362); jockey 35.978 / 35.827 (1.589); yacht 32.231 / 31.864 (1.279); bosphorus 39.021 / 38.222 (-0.116); shake 37.342 / 37.095 (0.975); honey 39.58 / 39.583 (-0.088); beauty 34.186 / 34.139 (0.221).
+Mean 35.595 vs 35.342; HiNeRV 35.095 (+0.50), paper NIKA 34.446 (+1.15). Wins beyond +-0.17: bosphorus, yacht, shake. Ties: ready, jockey, beauty, honey. No losses.
+Mean curve seg1/seg4/HiNeRV: 5 33.254 32.535 29.513; 10 34.203 33.730 31.362; 15 34.805 34.368 32.786; 20 35.182 34.886 34.150; 25 35.475 35.205 34.957; 30 35.595 35.342 35.095. Reaches HiNeRV's 30-min mean at 18.8 min (seg4 22.9).
+Epochs ~343 vs ~264 (shake 689 vs 524), so part of the gain is speed; not separated. Peak 16.3 GiB allocated / 17.0 reserved (seg4 19.7-21.4 reserved).
+Decode speed of the seg1 model (ranks 91/73 instead of 48/39) is NOT measured; the 1.49 ms/frame figure is for one seg4 segment.
+

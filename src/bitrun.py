@@ -4,6 +4,7 @@
                    [--fused] <every fit.py argument>
 --fused: train with the §12-§14 fused Triton kernels (fusedbw.swap_train + fusedop.swap_train_ops +
          fusedup.swap_upres + fusedop.swap_blocks).
+--fused_bf16: --fused, with the §18D bf16 refiner kernels (fusedup.UPTilesBF).
 
 --bit json: {"<site>": {"type": <replacement>, ...kwargs}, ...}
   sites:  dec_dw  every segment decoder's ConvNeXt 7x7 depthwise conv (48 ch)
@@ -164,6 +165,9 @@ def wrap_eval_paper_psnr():
     orig = fit.evaluate
 
     def ev(decode, vid_z, mean, std, names, bs=8, px=None):
+        if "train_peak" not in STATE:       # first eval: everything up to here is build + training
+            STATE["train_peak"] = [torch.cuda.max_memory_allocated() / 2**30, torch.cuda.max_memory_reserved() / 2**30]
+            print("bitrun: training peak GiB (allocated, reserved)", STATE["train_peak"], flush=True)
         fr = []
         sd, mu = std[None, :, None, None], mean[None, :, None, None]
 
@@ -179,6 +183,35 @@ def wrap_eval_paper_psnr():
         m["summary"]["psnr_frame_min"] = float(f.min())
         return m, pred
     fit.evaluate = ev
+
+
+class U8Video:
+    """§21: the z-scored video kept as uint8 (3.5 instead of 13.9 GiB for 600 x 1080p) and z-scored per batch.
+    Construction checks every frame against fit.py's own float tensor bit for bit, so targets do not change."""
+
+    def __init__(self, v, mean, std):
+        self.m, self.s = mean[None, :, None, None], std[None, :, None, None]
+        self.k = torch.full((1,), 255.0, device=v.device)       # a tensor: division by a python scalar is x * (1 / 255)
+        self.shape, self.device = v.shape, v.device
+        self.u = torch.empty(v.shape, dtype=torch.uint8, device=v.device)
+        for a in range(0, len(v), 8):
+            self.u[a:a + 8] = (v[a:a + 8] * 255.0).round().to(torch.uint8)
+            assert torch.equal(self[slice(a, a + 8)], (v[a:a + 8] - self.m) / self.s), f"uint8 video not exact at {a}"
+
+    def __getitem__(self, i):
+        return (self.u[i].float() / self.k - self.m) / self.s
+
+
+FLOAT_VZ = "    vz = (v - mean[None, :, None, None]) / std[None, :, None, None]\n"
+
+
+def patch_u8_video():
+    """fit.main is one function and nika-well is read-only here: rebuild it with only the vz line replaced."""
+    import inspect
+    src = inspect.getsource(fit.main)
+    assert src.count(FLOAT_VZ) == 1, "fit.main changed: vz line not found"
+    fit._U8Video = U8Video
+    exec(compile(src.replace(FLOAT_VZ, "    vz = _U8Video(v, mean, std)\n"), "fit_main_u8", "exec"), fit.__dict__)
 
 
 def main():
@@ -200,12 +233,18 @@ def main():
     nocomp = "--nocompile_ref" in argv
     if nocomp:
         argv.remove("--nocompile_ref")
+    fused_bf = "--fused_bf16" in argv      # §18D: bf16 refiner kernels on top of --fused
+    if fused_bf:
+        argv.remove("--fused_bf16")
+        argv += [] if "--fused" in argv else ["--fused"]
     fused = "--fused" in argv              # §13: fused ConvNeXt / RefinedUpres / ConvOperator training kernels
     if fused:
         argv.remove("--fused")
+    mem_gib = pop("--mem_gib", 0.0, float)  # §21: the paper benchmark's NB_MEM_GIB cap, for training + eval
     out = argv[argv.index("--out") + 1]
+    STATE["mem_gib"] = mem_gib
     STATE["cfg"] = {"bit": bit, "lr_mult": lr_mult, "select": dict(select.CFG), "surrogate": dict(intops.SURROGATE),
-                    "nocompile_ref": bool(nocomp or bit), "fused": fused}
+                    "nocompile_ref": bool(nocomp or bit), "fused": fused, "fused_bf16": fused_bf}
 
     orig_build = fit.build_model
 
@@ -214,6 +253,13 @@ def main():
             r = overrides["scale"]["refine"]
             overrides = dict(overrides, scale=dict(overrides["scale"],
                                                    refine=dict(r if isinstance(r, dict) else {}, compile=False)))
+        # §21: without --mem_gib, fit.main holds 3 float copies of the video while z-scoring (41.7 GiB for 600 x 1080p)
+        # and drops 2 before this call. Loading's peak is kept apart from build + training + eval.
+        STATE["load_peak"] = [torch.cuda.max_memory_allocated() / 2**30, torch.cuda.max_memory_reserved() / 2**30]
+        torch.cuda.empty_cache()
+        torch.cuda.reset_peak_memory_stats(device)
+        print(f"bitrun: mem cap {mem_gib or None} GiB, resident video {torch.cuda.memory_allocated(device) / 2**30:.2f} GiB",
+              flush=True)
         m = orig_build(cfg_name, H, W, T, C, device, overrides)
         STATE["sites"] = apply_bits(m, bit, device)
         STATE["model"] = m
@@ -221,8 +267,9 @@ def main():
             import fusedbw
             import fusedop
             import fusedup
-            print("bitrun: fused kernels", fusedbw.swap_train(m), fusedop.swap_train_ops(m), fusedup.swap_upres(m),
-                  fusedop.swap_blocks(m), flush=True)
+            tl_ = fusedup.UPTilesBF if fused_bf else fusedup.UPTiles
+            print("bitrun: fused kernels", tl_.__name__, fusedbw.swap_train(m), fusedop.swap_train_ops(m),
+                  fusedup.swap_upres(m, tl_), fusedop.swap_blocks(m), flush=True)
         n_bit = sum(p.numel() for p in bit_params(m))
         print("bitrun:", json.dumps({k: len(v) for k, v in STATE["sites"].items()}), f"bit params {n_bit}",
               f"total {sum(p.numel() for p in m.parameters())}", flush=True)
@@ -243,7 +290,16 @@ def main():
     wrap_eval_paper_psnr()
 
     sys.argv = [sys.argv[0]] + argv
+    if mem_gib:                             # the cap covers the whole process, loading included
+        torch.cuda.set_per_process_memory_fraction(mem_gib * 2**30 / torch.cuda.get_device_properties(0).total_memory, 0)
+        patch_u8_video()
     fit.main()
+    mem = {"cap_gib": STATE["mem_gib"], "load_peak_alloc_reserved": STATE.get("load_peak"),
+           "first_epoch_peak_alloc_reserved": STATE.get("train_peak"), "alloc_retries": torch.cuda.memory_stats().get("num_alloc_retries"),
+           "peak_alloc": torch.cuda.max_memory_allocated() / 2**30,
+           "peak_reserved": torch.cuda.max_memory_reserved() / 2**30}
+    json.dump(mem, open(os.path.join(out, "mem.json"), "w"))
+    print("bitrun: mem", json.dumps(mem), flush=True)
     finish(out)
 
 

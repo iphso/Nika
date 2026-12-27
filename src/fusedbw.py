@@ -18,9 +18,18 @@ import triton.language as tl
 
 
 @triton.jit
+def _q(x, BF: tl.constexpr):
+    """§18D dot operand: bf16 (the product still accumulates in fp32) or fp32 -> tf32"""
+    if BF:
+        x = x.to(tl.bfloat16)
+    return x
+
+
+@triton.jit
 def _cnx_fwd(X, Y, XH, RS, DW, DB, LNW, LNB, W1, B1, W2, B2, H, W, eps,
              C: tl.constexpr, CP: tl.constexpr, HID: tl.constexpr, HC: tl.constexpr, K: tl.constexpr,
-             TH: tl.constexpr, TW: tl.constexpr, SAVE: tl.constexpr):
+             TH: tl.constexpr, TW: tl.constexpr, SAVE: tl.constexpr,
+             BF: tl.constexpr = False, XB=None, SX: tl.constexpr = False):
     BM: tl.constexpr = TH * TW
     R: tl.constexpr = K // 2
     pid = tl.program_id(0)
@@ -59,18 +68,20 @@ def _cnx_fwd(X, Y, XH, RS, DW, DB, LNW, LNB, W1, B1, W2, B2, H, W, eps,
     hc = tl.arange(0, HC)
     for j in tl.static_range(HID // HC):
         w1 = tl.load(W1 + c[:, None] * HID + (j * HC + hc)[None, :])
-        h = tl.dot(xn, w1) + tl.load(B1 + j * HC + hc)[None, :]
+        h = tl.dot(_q(xn, BF), _q(w1, BF)) + tl.load(B1 + j * HC + hc)[None, :]
         h = 0.5 * h * (1.0 + tl.math.erf(h * 0.7071067811865476))
         w2 = tl.load(W2 + (j * HC + hc)[:, None] * CP + c[None, :])
-        out += tl.dot(h, w2)
+        out += tl.dot(_q(h, BF), _q(w2, BF))
     out += tl.load(B2 + c)[None, :] + xc
     tl.store(Y + off, out, mask=msk)
+    if SX:
+        tl.store(XB + off, xc, mask=msk)
 
 
 @triton.jit
 def _cnx_b1(XH, GY, GXN, PW1, PB1, PW2, PB2, LNW, LNB, W1, B1, W2, P, NPROG,
             C: tl.constexpr, CP: tl.constexpr, HID: tl.constexpr, HC: tl.constexpr, BM: tl.constexpr,
-            STORE: tl.constexpr = True):
+            STORE: tl.constexpr = True, BF: tl.constexpr = False):
     pid = tl.program_id(0)
     j = tl.program_id(1)
     ntile = tl.cdiv(P, BM)
@@ -95,14 +106,14 @@ def _cnx_b1(XH, GY, GXN, PW1, PB1, PW2, PB2, LNW, LNB, W1, B1, W2, P, NPROG,
         xh = tl.load(XH + off, mask=msk, other=0.0)
         xn = tl.where(msk, xh * lnw[None, :] + lnb[None, :], 0.0)
         gy = tl.load(GY + off, mask=msk, other=0.0)
-        h = tl.dot(xn, w1) + b1[None, :]
+        h = tl.dot(_q(xn, BF), _q(w1, BF)) + b1[None, :]
         cdf = 0.5 * (1.0 + tl.math.erf(h * 0.7071067811865476))
-        gw2 += tl.dot(tl.trans(h * cdf), gy)
-        gh = tl.dot(gy, tl.trans(w2)) * (cdf + h * tl.exp(-0.5 * h * h) * 0.3989422804014327)
+        gw2 += tl.dot(_q(tl.trans(h * cdf), BF), _q(gy, BF))
+        gh = tl.dot(_q(gy, BF), _q(tl.trans(w2), BF)) * (cdf + h * tl.exp(-0.5 * h * h) * 0.3989422804014327)
         gb1 += tl.sum(gh, 0)
-        gw1 += tl.dot(tl.trans(xn), gh)
+        gw1 += tl.dot(_q(tl.trans(xn), BF), _q(gh, BF))
         if STORE:
-            tl.store(GXN + j.to(tl.int64) * P * C + off, tl.dot(gh, tl.trans(w1)), mask=msk)
+            tl.store(GXN + j.to(tl.int64) * P * C + off, tl.dot(_q(gh, BF), _q(tl.trans(w1), BF)), mask=msk)
         gb2 += tl.sum(gy, 0)
     pb = pid.to(tl.int64)
     tl.store(PW1 + pb * CP * HID + c[:, None] * HID + (j * HC + hc)[None, :], gw1)
@@ -281,7 +292,22 @@ class CNXTiles:
     dwg_nps = 2
     hc = 64                    # forward MLP chunk
     nprog_per_sm = 2
+    bf = False                 # §18D: backward MLP dots with bf16 operands; xhat and chunk gradients stored in bf16
+    bf_fwd = False             # §18D: bf16 operands in the forward MLP dots too (slower than tf32 on RTX PRO 6000)
+    bf_dw = False              # §18D: x (saved for the dw7 weight grad) and ga stored in bf16
     wide = {"fwd": (1, 32, 8, 1), "b1": (32, 16, 4, 1), "b2": (2, 16, 4, 1), "b3": (2, 16, 4, 1)}   # CP >= 128
+
+
+class CNXTilesBF(CNXTiles):
+    """§18D bf16 variant for C = 64 refiner blocks (tiles from bench18.py / bench18b.py, as timed by bench18c.py)"""
+    bf = True
+    bf_dw = True
+    fwd = (2, 16, 4, 1)
+    b1 = (32, 128, 8, 1)
+    nprog_per_sm = 1
+    b2 = (1, 32, 1, 1)
+    b2_nps = 8
+    b3 = (2, 32, 4, 1)
 
 
 def _t(tiles, name, CP):
@@ -304,16 +330,18 @@ def _cnx_bw_ga(x, xh, rs, gy, p, meta, tl_):
     assert HID % hc == 0
     nch = HID // hc
     npg = min(triton.cdiv(B * H * W, bm), tl_.nprog_per_sm * nsm)
-    gxn = torch.empty((nch, B, H, W, C), **f)                  # NHWC per chunk
+    bf = getattr(tl_, "bf", False)
+    gxn = torch.empty((nch, B, H, W, C), device=dev, dtype=torch.bfloat16 if bf else torch.float32)   # NHWC per chunk
     pw1 = torch.empty(npg, CP, HID, **f)
     pw2 = torch.empty(npg, HID, CP, **f)
     pb1 = torch.empty(npg, HID, **f)
     pb2 = torch.empty(npg, CP, **f)
     _cnx_b1[(npg, nch)](xh, gy, gxn, pw1, pb1, pw2, pb2, p["lnw"], p["lnb"], p["w1"], p["b1"], p["w2"],
-                        B * H * W, npg, C=C, CP=CP, HID=HID, HC=hc, BM=bm, num_warps=nw, num_stages=ns)
+                        B * H * W, npg, C=C, CP=CP, HID=HID, HC=hc, BM=bm, BF=bf, num_warps=nw, num_stages=ns)
     th, tw, nw, ns = _t(tl_, "b2", CP)
     npg2 = min(B * triton.cdiv(H, th) * triton.cdiv(W, tw), getattr(tl_, "b2_nps", tl_.nprog_per_sm) * nsm)
-    ga = torch.empty_like(x)
+    ga = torch.empty(x.shape, device=dev, dtype=torch.bfloat16 if getattr(tl_, "bf_dw", False) else torch.float32,
+                     memory_format=torch.channels_last)
     plw = torch.empty(npg2, CP, **f)
     plb = torch.empty(npg2, CP, **f)
     pdb = torch.empty(npg2, CP, **f)
