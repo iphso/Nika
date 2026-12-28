@@ -990,3 +990,168 @@ Mean curve seg1/seg4/HiNeRV: 5 33.254 32.535 29.513; 10 34.203 33.730 31.362; 15
 Epochs ~343 vs ~264 (shake 689 vs 524), so part of the gain is speed; not separated. Peak 16.3 GiB allocated / 17.0 reserved (seg4 19.7-21.4 reserved).
 Decode speed of the seg1 model (ranks 91/73 instead of 48/39) is NOT measured; the 1.49 ms/frame figure is for one seg4 segment.
 
+## §22 plan (2026-12-26, PRE-REGISTERED; user: "adding a sparse head ... additional sparse mixing core or just making the core sparse to size it up"): sparse cores (src/sparsecore.py, explore22.py)
+At seg1's size the two Tucker cores are ~80% of all parameters (3 x 91^3 + 2 x 3 x 73^3 = 4.6M of 5.75M), and cost grows as rank^3.
+**Step 0, trained cores (CPU, §21c seg1 checkpoints, 7 videos).** Fraction of core energy lost when 10% / 20% of entries are kept:
+- In the trained basis: real 0.54-0.56 / 0.34-0.35, spectral 0.65-0.68 / 0.45-0.48 (honey, shake lower). iid Gaussian entries give 0.56 / 0.35 (real)
+  and 0.67 / 0.48 (complex). So the trained cores have no sparsity of their own; pruning them has nothing to exploit.
+- Rotated to the HOSVD basis (ready, jockey, yacht): 0.40-0.57 / 0.23-0.39; the best dense sub-block of the same size loses 0.70-0.78 / 0.56-0.65.
+  Part of that gap is just picking the largest of many entries, so it is not evidence for sparsity by itself.
+- Ready / jockey / yacht use most of their rank (effective rank 58-81 of 91 real, 58-70 of 73 spectral). Honey's and shake's spectral cores do not (2-3 in time).
+Hence the test is more rank at the same parameter count through a support fixed before training, not magnitude pruning.
+**Arms** (30 min, cap 23, b8bf refiner, logmse, everything else = §21c seg1; per-head budgets = the stock heads'):
+- ref    dense 91 / 73 (§21c, s1; s2 added on ready and jockey)
+- big    dense 150 / 120, NOT matched: the ceiling on what rank can buy at this time budget
+- rand   150 / 120 with a random fixed support ("just make the core sparse")
+- shell  150 / 120, half of the kept entries a dense leading block, half random outside it (small dense core + sparse core on shared factors)
+- blk4   4 smaller dense Tuckers summed, own factors ("additional mixing core"; = one block-diagonal core)
+Dropped entries are masked, so SOAP sees the same tensor shape; real parameter counts are in sparse.json. ready, jockey, bosphorus, s1 = 14 runs.
+**Readings** (3-video mean of psnr_frame vs ref s1; repeat spread +-0.17 per video):
+- big < +0.30: rank is not the bottleneck at 30 min and sparse cores are closed at this size, whatever the other arms do.
+- A matched arm PASSES at >= +0.30 with no video below -0.17; then 7 videos and a second seed.
+- big passes but no matched arm does: rank helps, these supports do not deliver it; try learned support next.
+- rand vs shell vs blk4 differences below 0.17 are ties; prefer blk4, which needs no masking and decodes with plain dense contractions.
+
+
+## §22 RESULT (2026-12-26; smoke 2411299, array 2411805, 14/14 reached FINAL, no tracebacks; src/cmp22.py): all matched arms FAIL; capacity is worth +2.6 dB
+psnr_frame at 30 min, s1. Deltas vs ref s1 (the pre-registered reading):
+| arm | params | ready | jockey | bosphorus | mean | epochs |
+|---|---|---|---|---|---|---|
+| ref s1 / s2 | 5.754M | 30.828 / 30.997 | 35.978 / 36.100 | 39.021 / 38.991 | | ~343 |
+| big   | 21.84M | +3.32 | +2.21 | +2.39 | **+2.64** | 330 |
+| rand  | 5.754M | -0.04 | -0.02 | -0.20 | -0.09 | 330 |
+| shell | 5.754M | -0.12 | -0.10 | -0.18 | -0.13 | 330 |
+| blk4  | 5.604M | +0.15 | +0.21 | -0.15 | +0.07 | 309 |
+Against the 2-seed ref means: big +2.60, rand -0.13, shell -0.18, blk4 +0.03. No matched arm is near the +0.30 bar.
+- The "big" ceiling was badly worded in the plan: it raises rank AND parameters (3.8x). With the count held fixed, the same rank gives nothing, so
+  the gain comes from the number of core coefficients, not from rank. Where a fixed budget of coefficients sits barely matters.
+- Learned support (the pre-registered next step), checked on big's checkpoints (CPU): keeping the best 21.5% of entries loses 0.32-0.33 (real) /
+  0.44-0.47 (spectral) of the core energy, against 0.326 / 0.454 for iid Gaussian. HOSVD basis: 0.21-0.25 / 0.29-0.38. The trained cores show no
+  sparsity to learn. Not a proof: they were trained without sparsity pressure. A learned support also costs index bits (~3.5 bits per kept entry
+  at this density), which the fixed supports do not.
+- Extra capacity is nearly free in training time (330 vs 343 epochs) and memory (~17 GiB).
+- Suggested next (NOT run): dense, Gaussian-like cores suit fewer bits per entry, not fewer entries. big's cores at about 2 bits cost about what ref's cost at 8.
+
+
+## §23 plan (2026-12-27, PRE-REGISTERED; user: "effectively parameter/bit balanced by using bigger dense parts with lower precision? I'm into that"): bigger dense cores at lower precision
+**A. Post-hoc (src/quant23.py; no training).** §22's `big` (150 / 120, 21.84M) and the seg1 reference (91 / 73, 5.754M), s1, ready / jockey / bosphorus.
+Only the cores change precision. Everything else is fixed in both arms: factors, grids, decoder 8-bit; operators, refiner, 1-D tensors fp16 (§18C recipe).
+Core quantizers: fix2..fix8 (fixed length, MSE-optimal step per time slice); ec (uniform step, entropy coded, 16 classes from a separable
+magnitude model); ecr (ec after an exact rotation to orthonormal factors + HOSVD core). Real : spectral steps from measured output sensitivity.
+Score: psnr_frame on every 5th frame. Bytes: whole model, tables and scales included.
+S8 = the reference's total bytes with fix8 cores. For each video, D = big at S8 - reference at S8, each with its best quantizer (interpolated in bytes).
+  Readings:
+  - mean D >= +0.50 with no video below -0.17: PASS, bigger + coarser wins without any training; go to 7 videos.
+  - otherwise post-hoc FAILS, which does not close the idea: noise the network never saw is a lower bound. Then train with the quantizer in the loop (B).
+  - The whole curve is reported, because the crossover size (above which big wins) matters as much as D at S8.
+  Expectation, written before running: fix2 loses ~12% of core energy, far above the fitted error (~1% of variance at 20 dB zpsnr), so big at 2 bits should
+  collapse post-hoc, and the crossover should sit near 4-5 bits per entry.
+**B. Quantization-aware training** is planned only after A.
+
+**A RESULT (job 2431270, 3/3 DONE): post-hoc FAILS, as expected.** D at S8 (6.05 MB): ready -2.63, jockey -2.56, bosphorus -2.33. fp32 scores reproduce the
+logged ones to 0.03 dB. Post-hoc big overtakes the reference only above ~7.9 MB (D +1.4 / +0.8 / +0.9 at 9 MB). fix2 costs big 5.6 / 4.4 / 4.9 dB.
+- The reference does not need 8-bit cores: ec at ~5 bits is 4.2-4.5 MB for ~0.1 dB. S8 is therefore a generous size for it.
+- HOSVD rotation (ecr) saves bits only below ~2 bits per entry; at useful quality it is a tie with ec. Closed.
+
+**B plan (PRE-REGISTERED before any run): the quantizer in the training loop, at equal file size.** Every arm is ~6.05 MB as stored (= S8), 30 min, s1, cap 23,
+ready / jockey / bosphorus, otherwise identical to §22 (explore23.py; quantizer in sparsecore.py: 2^n uniform levels, step tied to the rms of the time slice,
+straight-through gradient):
+| arm | ranks real / spec | core entries | bits | quantizer on |
+|---|---|---|---|---|
+| ref (done) | 91 / 73 | 4.6M | 8 | after training |
+| f5 | 105 / 85 | 7.2M | ~5 | after training |
+| q4 | 114 / 91 | 9.0M | 4 | from step 1 |
+| q2 | 143 / 114 | 17.7M | 2 | from step 1 |
+| q2h | 143 / 114 | 17.7M | 2 | second half |
+| q1 | 180 / 143 | 35.0M | 1 | from step 1 |
+Score (score23.py): cores on their stored grid, everything else quantized too, real bytes, every 5th frame; D vs ref fix8 on the same frames.
+  Readings (3-video mean; repeat spread +-0.17 per video):
+  - An arm PASSES at mean D >= +0.50 with no video below -0.17; the best passing arm then gets 7 videos.
+  - "Bigger and coarser" is supported only if q2 / q2h / q1 beats BOTH q4 and f5 by >= 0.17; if q4 or f5 is best, the gain is from not wasting bits at 8,
+    and the optimum is moderate precision.
+  - q2 vs q2h beyond 0.17 decides the schedule.
+  - Arm bytes must be within 3% of S8, otherwise D is read off the size it really has.
+
+**B RESULT (array 2431650, 15/15 at 30.00 min, no tracebacks; scorer 2431652): f5 PASSES, "bigger and coarser" FAILS.**
+D = psnr_frame vs ref fix8 (30.777 / 35.935 / 38.965 at 6.05 MB), fully quantized, real bytes (6.00-6.10 MB, all within 3% of S8):
+| arm | core entries, bits | ready | jockey | bosphorus | mean | epochs |
+|---|---|---|---|---|---|---|
+| **f5** (float training, ec6 afterwards) | 7.2M, ~5 | +0.80 | +0.65 | +0.58 | **+0.68** | 340 |
+| q4 | 9.0M, 4 | +0.51 | +0.24 | +0.29 | +0.35 | 340 |
+| q1 | 35.0M, 1 | +0.51 | +0.06 | -0.08 | +0.16 | 316 |
+| q2 | 17.7M, 2 | +0.30 | +0.13 | +0.02 | +0.15 | 331 |
+| q2h | 17.7M, 2 | +0.23 | -0.00 | -0.16 | +0.02 | 331 |
+- Bar (+0.50 mean, none below -0.17): only f5 passes. No low-bit arm beats f5 or q4: moderate precision wins, and the gain is from not spending 8 bits.
+- The 3-min smoke had the opposite order (q1 / q2 +0.5 over f5): it did not predict 30 min.
+- q2 vs q2h: mean difference 0.13, a tie by the rule; no sign that a float start helps.
+- fp32 f5 is +0.8 over the fp32 ref with 45% more parameters (8.36M vs 5.754M; an earlier version of this line said 26%, wrong), so f5 is a larger float model stored smartly, not an equal-parameter gain.
+- Only this quantizer was tested (rms-tied uniform levels, straight-through, SOAP at the stock lr, on from step 1 or half way). q4 landing below f5 may be
+  the training recipe rather than 4 bits as such. A short quantized fine-tune of a float model at 3-4 bits was NOT tested.
+- Single seed. Decode speed not measured.
+- Lead over ref in training (logged, 3-video mean) at 3 / 9 / 15 / 21 / 30 min: f5 +0.51 / +0.81 / +0.72 / +0.79 / +0.80; q4 +0.75 / +0.73 / +0.51 / +0.43 / +0.33;
+  q2 +0.93 / +0.77 / +0.43 / +0.22 / +0.13; q1 +0.64 / +0.63 / +0.34 / +0.28 / +0.14. The quantized arms start ahead and lose their lead as the fit gets finer:
+  consistent with a quantization-noise floor in training. q2h, still float, is at +2.4 at 9-12 min and drops to -0.4 when the quantizer turns on.
+
+**§23 effects separated (2026-12-27, from the same scores; no new runs).** 3-video means.
+- Storage only, matched parameters (ref, 5.754M, float-trained), loss vs its own fp32: 8-bit -0.03 dB @ 6.05 MB; 6-bit -0.11 @ 4.91; 5-bit -0.29 @ 4.33;
+  4-bit -0.83 @ 3.75; 3-bit -2.18 @ 3.18; 2-bit -4.87 @ 2.60; ~5 bits entropy coded (ec_12) -0.12 @ 4.37; ~4.3 bits (ec_10) -0.28 @ 3.98.
+- Size only (f5 vs ref, both fp32): +0.79 dB for +45% parameters.
+- f5 vs ref, both with their best coder, at equal bytes: +0.68 at 6.0 MB, +0.31 at 5.0, -0.21 at 4.5. The +0.68 is therefore bigger model + efficient
+  storage at the 6 MB point, not a general rate gain; below ~4.7 MB the reference is better.
+- NOT measured: quantized training at the reference size (any bit width), 8-bit in the loop at any size, a float twin of q4 / q2 / q1.
+  So q4 / q2 / q1 mix parameter count, storage precision and the training recipe, and no matched-parameter claim can be made about in-loop training.
+
+**§23C plan (2026-12-27, PRE-REGISTERED before any run; user: "make sure we're not losing psnr at matched params", "a few different effects are getting mixed together"): in-loop quantization at matched parameters.**
+Every arm is the reference model (91 / 73, 5.754M); only the cores' precision in training changes (explore23c.py). 30 min, s1, ready / jockey / bosphorus = 12 runs:
+c8 / c4 / c3 = 8 / 4 / 3 bits from step 1; c4l = float, then 4 bits for the last 15% of the schedule. Float control = the §21c ref (done).
+Trained ref cores are Gaussian (kurtosis 3.00-3.03), so the rms-tied Gaussian-optimal step fits them; 8-bit step 0.0308 rms (computed).
+Score: score23.py --arms c8,c4,c3,c4l,ref; everything quantized, real bytes and bpp, dB vs the ref's own fp32. The ref is also put on the identical grid after
+training (grid8 / 4 / 3), so in-loop minus grid at the same bits is the training effect alone: same parameters, same quantizer, same bytes.
+  Readings (3-video mean; repeat spread +-0.17 per video):
+  - c8 vs ref grid8 within 0.17: quantized training is free at 8 bits. Worse than that: the training recipe itself costs PSNR.
+  - c4, c3, c4l vs ref grid4 / grid3: >= +0.17 means training at that precision helps at matched parameters.
+  - The practical bar is harder: vs the float ref with its best coder (ec) at the SAME bytes, mean >= +0.17 and no video below -0.17. Beating plain 4-bit
+    rounding (-0.83 dB) but not this means entropy-coded storage of a float model remains the better recipe.
+  - c4 vs c4l beyond 0.17 decides the schedule.
+
+
+**§23C RESULT (array 2433046, 12/12 at 30.00 min; scorer 2433047, 3/3): quantized training is free at 8 bits, buys nothing at 4, helps at 3.**
+Reference size throughout (5.754M). ready / jockey / bosphorus; float + ec is interpolated linearly in bytes between coder settings:
+- c8 fixed8: MB 6.055 bpp 0.0389 | vs float fp32 -0.02 / 0.07 / -0.14  mean -0.030 | vs same grid after training 0.02 / 0.09 / -0.12  mean -0.002 | vs float+ec same bytes NaN / NaN / NaN  mean NaN | bytes saved at same psnr % NaN / NaN / -39.21  mean NaN
+- c8 fixed8+ec: MB 5.818 bpp 0.0374 | vs float fp32 -0.02 / 0.07 / -0.14  mean -0.030 | vs same grid after training 0.02 / 0.09 / -0.12  mean -0.002 | vs float+ec same bytes NaN / NaN / NaN  mean NaN | bytes saved at same psnr % NaN / NaN / -33.76  mean NaN
+- c4 fixed4: MB 3.759 bpp 0.0242 | vs float fp32 -0.93 / -0.61 / -0.84  mean -0.793 | vs same grid after training 0.03 / -0.02 / 0.09  mean 0.036 | vs float+ec same bytes -0.38 / -0.29 / -0.33  mean -0.335 | bytes saved at same psnr % -7.62 / -8.53 / -6.43  mean -7.526
+- c4 fixed4+ec: MB 3.534 bpp 0.0227 | vs float fp32 -0.93 / -0.61 / -0.84  mean -0.793 | vs same grid after training 0.03 / -0.02 / 0.09  mean 0.036 | vs float+ec same bytes -0.06 / -0.08 / 0.01  mean -0.047 | bytes saved at same psnr % -1.22 / -2.18 / 0.10  mean -1.098
+- c4l fixed4: MB 3.758 bpp 0.0242 | vs float fp32 -0.88 / -0.73 / -0.91  mean -0.842 | vs same grid after training 0.08 / -0.14 / 0.02  mean -0.012 | vs float+ec same bytes -0.34 / -0.41 / -0.41  mean -0.384 | bytes saved at same psnr % -6.62 / -10.54 / -8.05  mean -8.403
+- c4l fixed4+ec: MB 3.542 bpp 0.0228 | vs float fp32 -0.88 / -0.73 / -0.91  mean -0.842 | vs same grid after training 0.08 / -0.14 / 0.02  mean -0.012 | vs float+ec same bytes -0.03 / -0.20 / -0.09  mean -0.106 | bytes saved at same psnr % -0.49 / -4.21 / -1.75  mean -2.152
+- c3 fixed3: MB 3.186 bpp 0.0205 | vs float fp32 -1.39 / -1.06 / -1.39  mean -1.283 | vs same grid after training 0.98 / 0.62 / 1.06  mean 0.889 | vs float+ec same bytes 0.27 / 0.04 / 0.28  mean 0.195 | bytes saved at same psnr % 3.39 / 0.64 / 3.25  mean 2.428
+- c3 fixed3+ec: MB 3.034 bpp 0.0195 | vs float fp32 -1.39 / -1.06 / -1.39  mean -1.283 | vs same grid after training 0.98 / 0.62 / 1.06  mean 0.889 | vs float+ec same bytes 0.83 / 0.49 / 0.93  mean 0.750 | bytes saved at same psnr % 8.01 / 5.25 / 8.05  mean 7.105
+- Pre-registered readings: c8 ties grid8 (recipe costs nothing). c4 and c4l tie grid4 and tie or trail float + ec: no gain. c4 vs c4l is a tie. c3 beats grid3 and
+  passes the practical bar (float + ec at the same bytes), but at a quality ~1.3 dB below the float model, and the file saving at equal PSNR is only a few percent.
+- Hence q4's +0.35 in §23B came from its extra parameters, not from 4-bit training.
+- Not tested: a smaller float model + ec at ~3 MB, the natural competitor of c3 (§23 found smaller models win at smaller files). One seed.
+
+**§23D plan (2026-12-27, PRE-REGISTERED before launch; user: "yeah, go for it"): float size sweep, PSNR vs bpp at one storage recipe.**
+Sizes: 2.89M and 11.45M (§24's cells, reused, not rerun), 4.04M (ranks 78 / 63, NEW, 3 runs: sweep23d.py, specs23d.jsonl), 5.75M (§21c ref), 8.36M (§23B f5).
+All float-trained, 30 min, s1, ready / jockey / bosphorus. The offer was nine runs; §24 already covers six.
+Score: score23.py --arms s3,s4,s12,ref (f5 already scored in §23B); fix3-8, grid8/4/3 and entropy-coded points, whole-model real bytes.
+  Readings (3-video mean; repeat spread +-0.17 per video):
+  - matched parameters: fp32 PSNR vs parameter count, reported next to the coded PSNR at each size.
+  - envelope: best size at each file size, float + ec only, interpolated in bytes inside each curve's measured range, never extrapolated.
+  - c3 (5.75M, 3-bit in-loop, 3.03 MB, §23C) vs the best float size at the same bytes: c3 keeps its place only if it leads by >= 0.17;
+    behind or tied means low-bit training is dominated by simply training a smaller float model.
+Status: launched 2026-12-27: array 2441197 (4.04M x 3), scorer 2441198 (s3, s12), scorer 2441199 (s4, after 2441197). All six §24 runs reused here reached FINAL.
+
+
+**§23D RESULT (2026-12-27; array 2441197 3/3, scorers 2441198 / 2441199 6/6, no tracebacks): float + ~5-bit entropy coding at the right size is the best recipe at every file size; c3 is dominated.**
+3-video means, whole-model bytes; ec6 = the ~5-bit entropy-coded point, bpp over 600 frames:
+| params | fp32 | ec6 PSNR | loss | MB | bpp | 8-bit fix8 MB |
+|---|---|---|---|---|---|---|
+| 2.89M | 33.83 | 33.72 | -0.12 | 2.54 | 0.0164 | 3.20 |
+| 4.04M | 34.61 | 34.48 | -0.13 | 3.28 | 0.0211 | 4.35 |
+| 5.75M | 35.25 | 35.13 | -0.13 | 4.37 | 0.0281 | 6.05 |
+| 8.36M | 36.05 | 35.90 | -0.15 | 6.02 | 0.0387 | not scored |
+| 11.45M | 36.60 | 36.46 | -0.13 | 7.97 | 0.0512 | 11.74 |
+- c3 + ec (3.03 MB) vs 4.04M float + ec at equal bytes: -0.29 / -0.32 / -0.39, mean -0.33. Pre-registered reading: 3-bit training is dominated by a smaller float model.
+- Envelope: 2.5 MB 2.89M (33.68 vs 32.96 for 4.04M); 3.0 MB 4.04M (34.27 vs ref 33.10); 4.5 MB 5.75M (35.15 vs 34.93 for f5); 5.5 MB f5 (35.76 vs 35.23 for 11.45M);
+  6.0 MB f5 (35.90 vs 35.76 for 11.45M). Growing the model and storing it coarsely loses: pick the size, then ~5 bits.
+- One seed; decode speed not measured.
