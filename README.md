@@ -1,7 +1,7 @@
 # Nika BitNodes: refiner, kernel and core-precision experiments
 
 Research code and lab notes for experiments on Nika video models (UVG 1080p). `EXPERIMENT_LOG.md` has the plans,
-results and negative results for §1-§23, in order. This branch has its own history and shares no commits with `main`.
+results and negative results for §1-§25, in order. This branch has its own history and shares no commits with `main`.
 
 * `src/`: experiments, fused Triton kernels, quantisation and scoring scripts
 * `cluster/`: Slurm job scripts

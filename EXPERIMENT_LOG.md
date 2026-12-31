@@ -1115,6 +1115,25 @@ training (grid8 / 4 / 3), so in-loop minus grid at the same bits is the training
   - c4 vs c4l beyond 0.17 decides the schedule.
 
 
+## §24 plan (2026-12-27, PRE-REGISTERED; user: "a full apples-to-apples comparison ... just the same as the paper"): the paper's whole grid, one recipe (src/grid24.py)
+Scope: this is the update to Nika. Same cells, seeds, videos, 30-min training clock, memory caps, GPU type and per-frame PSNR as the camera-ready t4 grid.
+Bunny 0.75 / 1.5 / 3M x seeds 1, 2, 3 (cap 6.2 GiB) and UVG 3 / 6 / 12M x 7 videos, seed 1 (cap 23 GiB). 30 runs: UVG 6M is §21c's 7, the other 23 are new.
+Recipe: §21c everywhere (8-block w64 bf16 refiner, fused kernels, unsegmented, grid ranks 2, logmse, lr 0.01, 5% warmup). Only Tucker ranks change with
+size, matched to the paper NIKA's own parameter count in each cell (real / spectral rank, ours vs paper):
+| cell | ranks | ours | paper NIKA |
+|---|---|---|---|
+| Bunny 0.75M | 31 / 25 | 811,607 | 808,412 |
+| Bunny 1.5M | 54 / 43 | 1,609,600 | 1,603,624 |
+| Bunny 3M | 74 / 60 | 3,200,668 | 3,194,048 |
+| UVG 3M | 66 / 54 | 2,890,148 | 2,904,992 |
+| UVG 6M | 91 / 73 | 5,753,785 | 5,731,984 |
+| UVG 12M | 119 / 95 | 11,445,525 | 11,385,968 |
+Frames per step: UVG 16; Bunny 12 (16 runs out of memory under 6.2 GiB; 12 beat 8 by 0.09 / 0.22 dB at 0.75 / 3M in 3-min smokes, seed 1). No per-cell lr search,
+whereas the paper reported each cell at the better of two learning rates.
+Smoke 2433032: fused == stock at 720p at all three Bunny sizes; peak reserved 4.9 GiB (Bunny, 12 frames), 17.0 GiB (UVG 12M).
+Readings: per cell, mean final psnr_frame vs paper NIKA and vs HiNeRV (HiNeRV's own counts are 0.77 / 1.59 / 3.25 and 3.17 / 6.46 / 12.76M, i.e. 10-12% larger than ours
+on UVG). A cell is a win or loss beyond +-0.10 dB on the mean, otherwise a tie. All six cells are reported whatever they show.
+
 **§23C RESULT (array 2433046, 12/12 at 30.00 min; scorer 2433047, 3/3): quantized training is free at 8 bits, buys nothing at 4, helps at 3.**
 Reference size throughout (5.754M). ready / jockey / bosphorus; float + ec is interpolated linearly in bytes between coder settings:
 - c8 fixed8: MB 6.055 bpp 0.0389 | vs float fp32 -0.02 / 0.07 / -0.14  mean -0.030 | vs same grid after training 0.02 / 0.09 / -0.12  mean -0.002 | vs float+ec same bytes NaN / NaN / NaN  mean NaN | bytes saved at same psnr % NaN / NaN / -39.21  mean NaN
@@ -1142,6 +1161,23 @@ Score: score23.py --arms s3,s4,s12,ref (f5 already scored in §23B); fix3-8, gri
 Status: launched 2026-12-27: array 2441197 (4.04M x 3), scorer 2441198 (s3, s12), scorer 2441199 (s4, after 2441197). All six §24 runs reused here reached FINAL.
 
 
+**§24 RESULT (array 2433332, 23/23 COMPLETED at 30.00 min; UVG 6M = §21c's 7): wins all three UVG sizes and Bunny 0.75M vs HiNeRV; loses Bunny 1.5M and 3M.**
+Mean final psnr_frame (7 videos / 3 seeds); paper numbers from runs_by_cell_t4_final.json:
+| cell | new | paper NIKA | HiNeRV | vs NIKA | vs HiNeRV |
+|---|---|---|---|---|---|
+| Bunny 0.75M | 38.182 | 37.006 | 37.077 | +1.18 win | +1.11 win |
+| Bunny 1.5M | 39.184 | 38.995 | 39.408 | +0.19 win | -0.22 loss |
+| Bunny 3M | 40.127 | 40.192 | 41.206 | -0.07 tie | -1.08 loss |
+| UVG 3M | 34.612 | 33.464 | 34.204 | +1.15 win | +0.41 win |
+| UVG 6M | 35.595 | 34.447 | 35.095 | +1.15 win | +0.50 win |
+| UVG 12M | 36.623 | 35.335 | 35.235 | +1.29 win | +1.39 win |
+- Ahead of paper NIKA on all 21 UVG runs. Behind HiNeRV by more than 0.10 only on ready (-0.29 / -0.36) and bosphorus (-0.12 / -0.12) at 3M / 6M; none at 12M.
+- Mean curve passes HiNeRV's 30-min PSNR at 19.9 / 18.8 / 10.9 min on UVG 3 / 6 / 12M and 14.4 min on Bunny 0.75M.
+- Peak reserved 4.9 GiB (Bunny) and 15.2-17.0 GiB (UVG), under both caps. Epochs ~2850 (Bunny), ~340 (UVG; ~690 on shake).
+- Bunny gain over paper NIKA shrinks with size: +1.18, +0.19, -0.07. Cause not tested. The paper's NIKA picked lr_mult 0.25 at Bunny 3M (0.866 at the
+  smaller sizes) and 16 frames; we ran one lr everywhere and 12 frames.
+- Page: results/artifact24/index.html; run data: results/artifact24/runs24.json.
+
 **§23D RESULT (2026-12-27; array 2441197 3/3, scorers 2441198 / 2441199 6/6, no tracebacks): float + ~5-bit entropy coding at the right size is the best recipe at every file size; c3 is dominated.**
 3-video means, whole-model bytes; ec6 = the ~5-bit entropy-coded point, bpp over 600 frames:
 | params | fp32 | ec6 PSNR | loss | MB | bpp | 8-bit fix8 MB |
@@ -1155,3 +1191,71 @@ Status: launched 2026-12-27: array 2441197 (4.04M x 3), scorer 2441198 (s3, s12)
 - Envelope: 2.5 MB 2.89M (33.68 vs 32.96 for 4.04M); 3.0 MB 4.04M (34.27 vs ref 33.10); 4.5 MB 5.75M (35.15 vs 34.93 for f5); 5.5 MB f5 (35.76 vs 35.23 for 11.45M);
   6.0 MB f5 (35.90 vs 35.76 for 11.45M). Growing the model and storing it coarsely loses: pick the size, then ~5 bits.
 - One seed; decode speed not measured.
+
+
+## §25 plan (2026-12-28, PRE-REGISTERED before launch; user: "go ahead and tune ... the scaling relative to hinerv seems different between bunny and uvg ... Maybe bc bunny has a super static background?")
+Known before launch: per size doubling ours gains +1.00 / +0.94 dB on Bunny and +0.98 / +1.03 on UVG (same everywhere); HiNeRV gains +2.33 / +1.80 on Bunny and +0.89 / +0.14 on UVG.
+So the difference sits in HiNeRV. In 30 min HiNeRV makes 764 / 541 / 344 passes on Bunny, 52 / 38 on UVG 3M / 6M (600 frames); its published schedule is 300.
+Static (static25.py, luma, 8x8 blocks, 132 frames, share of blocks with temporal std < 2/255): bunny 0.04 (slow pan), ready 0.00, jockey 0.00, yacht 0.03, bosphorus 0.13,
+honey 0.30, beauty 0.35, shake 0.44. Within UVG the change of our lead 3M -> 12M is smaller on stiller videos (rank corr -0.79, n = 7).
+Paper NIKA at Bunny 3M: lr_mult 0.25 -> 40.192, 1.0 -> 40.187, i.e. no lr sensitivity there.
+Arms (30 min, probe25.py / hin25.py):
+- A lr: Bunny 3M, lr 0.005 / 0.0025 / 0.00125 x seeds 1-3 (ref 0.01: 40.127). Matters if mean gain >= 0.10.
+- B capacity, matched ~3.19M, seed 1: lat8 (8 latent channels per head, channel rank 6), deep16 (16 refiner blocks), seg4 (4 segments, shared refiner). Matters if >= 0.20 over ref seed 1.
+- C clip shape: jockey / bosphorus / shake cut to Bunny's shape (720 x 1280 centre crop, first 132 frames), 0.75M and 3M, ours and HiNeRV, seed 1.
+  D = lead(3M) - lead(0.75M); Bunny: -2.19. If D is clearly negative (<= -1) on all three, clip shape (passes, parameters per pixel) explains the flip, not Bunny's content.
+  If D ~ 0 or positive on jockey and negative on shake / bosphorus, content (stillness) explains it. HiNeRV Bunny 0.75M / 3M seed 1 rerun = anchor (paper 37.06 / 41.2).
+- D regions: per-block error of ours and HiNeRV on Bunny split by temporal activity: is HiNeRV's 3M lead in the still blocks?
+HiNeRV runs in the nika_bitnodes env (same torch 2.7.1; the paper's env was purged) with deepspeed / torchac stubbed, both unused in training.
+
+**§25 RESULT part 1 (2026-12-28; arrays 2455138, 2455238, 2455493: 26/26 with FINAL lines, ours at 30.00 min; regions job 2456737).**
+Anchors: HiNeRV rerun Bunny 0.75M 37.066 (paper seed 1 37.06), 3M 41.217 (~41.2).
+- A lr (Bunny 3M, 3 seeds, ref 0.01 = 40.127): 0.005 39.972, 0.0025 39.837, 0.00125 39.632. Lower is worse, monotonically; keep 0.01. Higher lr not tried.
+- B capacity (seed 1, ref 40.077): lat8 40.248 (+0.17, below the 0.20 bar), deep16 40.524 (+0.45), seg4 40.516 (+0.44). deep16 ran 8 frames/step, not 12 (12 OOMs under 6.2 GiB).
+- C clip shape (seed 1), ours / HiNeRV:
+| clip | 0.75M | 3M | lead 0.75M | lead 3M | D | D full-size 3M -> 12M (other shape, same 4x) |
+|---|---|---|---|---|---|---|
+| jockey | 37.195 / 36.889 | 39.073 / 39.429 | +0.31 | -0.36 | -0.66 | +2.55 |
+| bosphorus | 38.181 / 38.016 | 40.839 / 41.237 | +0.16 | -0.40 | -0.56 | +0.67 |
+| shake | 32.869 / 31.756 | 36.466 / 35.124 | +1.11 | +1.34 | +0.23 | +0.08 |
+| bunny (s1) | 38.181 / 37.066 | 40.077 / 41.217 | +1.12 | -1.14 | -2.26 | n/a |
+  Neither pre-registered outcome is met (D <= -1 on none; the stillest clip, shake, is the one that does not reverse). Post hoc: shape alone reverses the sign on jockey and
+  bosphorus but gives about a quarter of Bunny's swing; the rest is specific to Bunny and unexplained. The crop changes resolution, length and passes together, so these are not separated.
+- D regions (Bunny, fifths of blocks by frame-to-frame change, stillest -> most active): lead at 0.75M +0.14 / +0.80 / +1.04 / +1.19 / +1.65; at 3M -2.11 / -1.42 / -1.14 / -0.96 / -0.81;
+  swing -2.25 / -2.22 / -2.18 / -2.15 / -2.46. HiNeRV is relatively better in still blocks at BOTH sizes, but the swing with size is the same everywhere: stillness sets an offset, not the scaling.
+  (This decode reads 0.03-0.15 dB below eval.json for ours.)
+
+**§25E plan (PRE-REGISTERED before launch):** Bunny 3M, 30 min: deep16 s2-3 (8 frames), seg4 s2-3 (12), both = deep16 + seg4 s1-3 (8 frames, ranks 38, 3,216,920 params), base8 s1 (base model at 8 frames, control for deep16).
+Smoke 2456771: fused == stock pass, peak reserved 6.18 GiB (cap 6.2), decode ms/frame base 2.34, deep16 3.09, seg4 2.35, both 3.07.
+Readings: an arm is real if its 3-seed mean beats 40.127 by >= 0.20. both is worth its complexity only if it beats the better single arm by >= 0.15. deep16's gain is depth, not batch size, only if base8 s1 < 40.277. HiNeRV 41.206 is the target.
+Selection caveat: the arms were picked on Bunny 3M seed 1; nothing here says they help on UVG or at other sizes.
+
+**§25E RESULT (2026-12-28; array 2456907, 8/8 FINAL at 30.00 min, no tracebacks, all under the 6.2 GiB cap):** both changes hold on 3 seeds and mostly add up; Bunny 3M still trails HiNeRV.
+| arm (Bunny 3M) | s1 | s2 | s3 | mean | vs base 40.127 | vs HiNeRV 41.206 |
+|---|---|---|---|---|---|---|
+| deep16 (8 frames) | 40.524 | 40.500 | 40.526 | 40.517 | +0.39 | -0.69 |
+| seg4 | 40.516 | 40.491 | 40.513 | 40.507 | +0.38 | -0.70 |
+| both (8 frames) | 40.810 | 40.683 | 40.827 | 40.773 | +0.65 | -0.43 |
+| base8 (control) | 40.049 | | | | -0.03 vs base s1 | |
+- Pre-registered: both arms real (>= 0.20); both beats the better single arm by +0.26 (bar 0.15), so it earns its complexity; base8 < 40.277, so deep16's gain is depth, not batch size.
+- both vs paper NIKA (40.192): +0.58. Peak reserved up to 6.195 of 6.2 GiB: no headroom. Decode 3.07 vs 2.34 ms/frame. 3,216,920 params (base 3,200,668, HiNeRV 3,249,819).
+- Tested only on Bunny 3M, where it was also selected. UVG and Bunny 0.75M / 1.5M not run.
+
+**§25F plan (2026-12-28, PRE-REGISTERED before launch; user: "sure?" to 13 runs = deep16 on UVG 6M x 7 + both on Bunny 0.75 / 1.5M x 3).**
+Changed before launch: both and seg4 do NOT fit the smaller Bunny sizes at matched parameters. With the core at rank 8 the counts are seg4 1,494,064, both 1,785,392, deep16 890,012, against targets
+808,412 (0.75M) and 1,603,624 (1.5M). seg4 at 1.5M would leave rank 15. So the 6 "both" runs are dropped and deep16 at 1.5M (ranks 47/38, 1,583,007) x 3 seeds is run instead; 0.75M keeps the 8-block model.
+Runs (30 min): UVG 6M deep16, unsegmented, ranks 89/71, 5,705,515 params (ref 5,753,785), 16 frames/step as in the ref, cap 23, s1, 7 videos; Bunny 1.5M deep16, 8 frames/step, cap 6.2, s1-3.
+Smoke 2465562 (jockey, 3 min): peak reserved 22.08 GiB at 16 frames.
+Readings: UVG: deep16 replaces the 8-block refiner if the 7-video mean beats 35.595 by >= 0.10 (HiNeRV 35.095); a video wins or loses only beyond +-0.17. Bunny 1.5M: wins if the mean beats 39.184 by >= 0.10; HiNeRV 39.408.
+
+**§25F RESULT (2026-12-28; array 2465923, 10/10 FINAL at 30.00 min, no errors, under both caps):** deep16 wins on Bunny 1.5M and MISSES its bar on UVG 6M.
+- UVG 6M, deep16 / 8-block ref / diff: ready 31.241 / 30.828 (+0.41), jockey 36.052 / 35.978 (+0.07), yacht 32.133 / 32.231 (-0.10), bosphorus 39.081 / 39.021 (+0.06), beauty 34.152 / 34.186 (-0.03),
+  honey 39.595 / 39.580 (+0.02), shake 37.277 / 37.342 (-0.07). Mean 35.647 vs 35.595 = +0.05 (bar +0.10): the 8-block refiner stays. Only ready moves beyond +-0.17. HiNeRV 35.095.
+  210 epochs vs ~343 for the ref; deep16 trails for most of the run on most videos and only catches up late. Peak reserved 22.08 GiB of 23.
+- Bunny 1.5M, deep16: 39.606 / 39.580 / 39.488, mean 39.558 vs base 39.184 (+0.37) and HiNeRV 39.408 (+0.15): the cell goes from loss to win.
+- Settings now differ by cell: 8 blocks (Bunny 0.75M, UVG), 16 blocks (Bunny 1.5M), 16 blocks + 4 segments (Bunny 3M). These were chosen on the reported clips themselves, no held-out video: disclose.
+- Not run: deep16 at UVG 3M / 12M.
+
+**Decision (2026-12-31): no per-size or per-video tuning; the reference stays the single §21c / §24 recipe** (8-block w64 bf16 refiner, one segment, lr 0.01; only Tucker ranks change with size).
+The §25 arms (deep16, seg4, both, lat8) are kept as findings, not adopted: settings picked per cell on the reported clips are not general. The reported grid is §24's: ahead of HiNeRV on
+UVG 3 / 6 / 12M and Bunny 0.75M, behind on Bunny 1.5M (-0.22) and 3M (-1.08).
