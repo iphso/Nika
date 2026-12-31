@@ -1,11 +1,11 @@
 """§23B spec generator: how to spend ~6.05 MB (= the seg1 reference with 8-bit cores). Same training as §22.
   python explore23.py > ../runs/specs23.jsonl;  python explore23.py smoke > ../runs/smoke23.jsonl"""
-import json
 import sys
 
 from explore22 import row
+import sitecfg
 
-R = "/scratch/USER/nika_bitnodes/runs/"
+R = sitecfg.RUNS + "/"
 sp = lambda r, c, **k: {"real": dict(k, r=r), "spec": dict(k, r=c)}
 ARMS = {
     "f5": sp(105, 85),                                # float training, cores quantized afterwards at ~5 bits
@@ -16,8 +16,8 @@ ARMS = {
 }
 if len(sys.argv) > 1:
     for a, s in ARMS.items():
-        print(json.dumps(row("bosphorus", a, s, 1, 3, R + "smoke23")))
+        print(sitecfg.dumps(row("bosphorus", a, s, 1, 3, R + "smoke23")))
 else:
     for v in ("ready", "jockey", "bosphorus"):
         for a, s in ARMS.items():
-            print(json.dumps(row(v, a, s, 1, 30, R + "explore23")))
+            print(sitecfg.dumps(row(v, a, s, 1, 30, R + "explore23")))

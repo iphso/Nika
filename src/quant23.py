@@ -21,8 +21,9 @@ import torch
 import common  # noqa: F401
 from bpp import coded_bytes, quant
 from sparsecore import swap_heads
+import sitecfg
 
-RUNS = common.os.path.join("/scratch/USER/nika_bitnodes/runs")
+RUNS = sitecfg.RUNS
 
 
 def is_core(k):

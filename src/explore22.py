@@ -2,9 +2,10 @@
 Every argument matches §21c's seg1 runs (the reference, s1 already run on all 7 videos) except --sparse.
   python explore22.py > ../runs/specs22.jsonl"""
 import json
+import sitecfg
 
-B = "/scratch/USER/nika_bitnodes/runs/explore22"
-DATA = "/scratch/USER/nerv_bench/data/uvg"
+B = f"{sitecfg.RUNS}/explore22"
+DATA = sitecfg.UVG
 OV = {"real_tucker_ranks": [3, 91, 91, 91], "complex_tucker_ranks": [3, 73, 73, 73], "grid_ranks": 2, "complex_grid_ranks": 2,
       "num_segments": 1, "scale": {"type": "kf", "segments": 1, "refine": {"width": 64, "blocks": 8, "bf16": True, "compile": True}}}
 R, C = 150, 120
@@ -26,6 +27,6 @@ def row(v, arm, sp, seed, minutes=30, root=B):
 if __name__ == "__main__":
     for v in ("ready", "jockey", "bosphorus"):
         for a, sp in ARMS.items():
-            print(json.dumps(row(v, a, sp, 1)))
+            print(sitecfg.dumps(row(v, a, sp, 1)))
     for v in ("ready", "jockey"):                    # second reference seed (bosphorus has one from §21c)
-        print(json.dumps(row(v, "ref", {}, 2)))
+        print(sitecfg.dumps(row(v, "ref", {}, 2)))

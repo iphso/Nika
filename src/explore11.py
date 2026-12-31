@@ -13,8 +13,9 @@ import json
 import sys
 
 from explore08 import DATA, match, n_params, overrides
+import sitecfg
 
-B = "/scratch/USER/nika_bitnodes/runs/explore11"
+B = f"{sitecfg.RUNS}/explore11"
 ARMS = ["c0", "h96", "r2", "big"]
 
 
@@ -33,7 +34,7 @@ def main():
                 rows.append({"name": f"{vid}/{arm}_t{tb}_s{seed}", "tb": tb, "args": args})
     rows.sort(key=lambda r: -r["tb"])
     for r in rows:
-        print(json.dumps(r))
+        print(sitecfg.dumps(r))
 
 
 if __name__ == "__main__":

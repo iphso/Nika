@@ -18,11 +18,12 @@ import json
 import sys
 
 from common import R0_OVERRIDES
+import sitecfg
 
 E1 = int(sys.argv[1]) if len(sys.argv) > 1 else 240
 E2 = int(sys.argv[2]) if len(sys.argv) > 2 else 480
-B = "/scratch/USER/nika_bitnodes/runs/explore08"
-DATA = "/scratch/USER/nerv_bench/data/uvg"
+B = f"{sitecfg.RUNS}/explore08"
+DATA = sitecfg.UVG
 REF = R0_OVERRIDES["scale"]["refine"]
 ARMS = {
     "c0": {},
@@ -91,7 +92,7 @@ def main():
     # longest first so the array tail is short
     rows.sort(key=lambda r: -int(r["args"][r["args"].index("--epochs") + 1]) * (2 if "big" in r["name"] else 1))
     for r in rows:
-        print(json.dumps(r))
+        print(sitecfg.dumps(r))
 
 
 if __name__ == "__main__":

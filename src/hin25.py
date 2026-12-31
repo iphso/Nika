@@ -9,10 +9,11 @@ import shutil
 import subprocess
 import sys
 import types
+import sitecfg
 
 HERE = os.path.abspath(__file__)
-RUNS = "/scratch/USER/nika_bitnodes/runs/scale25"
-BENCH = os.path.expanduser("~/Projects/nerv_bench/bench")
+RUNS = f"{sitecfg.RUNS}/scale25"
+BENCH = sitecfg.SITE["CLUSTER_NERV_BENCH"] + "/bench"
 
 
 def stub():
@@ -75,8 +76,8 @@ def launch(s):
 
 
 def specs(short=False):
-    P = "/scratch/USER/nerv_bench/data"
-    C = "/scratch/USER/nika_bitnodes/data25"
+    P = sitecfg.BENCH
+    C = f"{sitecfg.SCRATCH}/data25"
     mk = "1,2,3" if short else "1,2,3,4,5,7.5,10,12.5,15,17.5,20,22.5,25,27.5,30"
     rows = []
     # the paper's best cell settings: 0.75M 2 frames capped at 6.2 GiB, 3M 1 frame uncapped (it reserved 6.67 GiB)
@@ -88,5 +89,5 @@ def specs(short=False):
 
 
 if __name__ == "__main__":
-    {"main": entry, "run": lambda: launch(json.loads(sys.argv[2])),
-     "specs": lambda: [print(json.dumps(r)) for r in specs(len(sys.argv) > 2)]}[sys.argv[1]]()
+    {"main": entry, "run": lambda: launch(json.loads(sitecfg.expand(sys.argv[2]))),
+     "specs": lambda: [print(sitecfg.dumps(r)) for r in specs(len(sys.argv) > 2)]}[sys.argv[1]]()

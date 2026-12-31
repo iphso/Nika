@@ -1,15 +1,13 @@
 #!/bin/bash
+# site: devel
 # §24 smoke: rank match, fused == stock at 720p, 3-min capped runs (Bunny frames per step under 6.2 GiB; UVG 12M under 23 GiB)
 #SBATCH --job-name=bn_smoke24
-#SBATCH --partition=PARTITION
 #SBATCH --gres=gpu:rtx_pro_6000:1
 #SBATCH --cpus-per-task=8
 #SBATCH --mem=96G
 #SBATCH --time=01:15:00
-#SBATCH --output=/scratch/USER/nika_bitnodes/logs/%x_%j.log
-B=/scratch/USER/nika_bitnodes; PY=/work/GROUP/nika_bitnodes/env/bin/python
-export PYTHONUNBUFFERED=1 TORCHINDUCTOR_CACHE_DIR=$B/inductor_cache
-cd $HOME/Projects/nika_bitnodes/src && mkdir -p ../runs
+. "${NIKA_ROOT:?submit with cluster/submit.sh}/cluster/env.sh"
+mkdir -p ../runs
 [ -f ../runs/match24.json ] || $PY grid24.py match || exit 1
 $PY grid24.py check || exit 1
 $PY - <<'E' > /tmp/s24_$SLURM_JOB_ID.jsonl
@@ -21,8 +19,8 @@ for f in (16, 12, 8):
 print(json.dumps(g.row("uvg", "12", "ready", g.VIDS["ready"], 1, M["uvg|12"], 16, 3, R)))
 E
 while read -r LINE; do
-  mapfile -t ARGS < <(echo "$LINE" | $PY -c "import json,sys; [print(a) for a in json.loads(sys.stdin.read())['args']]")
-  OUT=$(echo "$LINE" | $PY -c "import json,sys; a=json.loads(sys.stdin.read())['args']; print(a[a.index('--out')+1])")
+  mapfile -t ARGS < <(echo "$LINE" | $PY -c "import sitecfg,sys; [print(a) for a in sitecfg.spec_args(sys.stdin.read())]")
+  OUT=$(echo "$LINE" | $PY -c "import sitecfg,sys; a=sitecfg.spec_args(sys.stdin.read()); print(a[a.index('--out')+1])")
   mkdir -p $OUT; echo "=== $OUT"
   $PY bitrun.py "${ARGS[@]}" > $OUT/train.log 2>&1 < /dev/null; echo "exit $?"
   grep -E '^(FINAL|bitrun: (mem|training))|OutOfMemory|Error' $OUT/train.log | cut -c1-400

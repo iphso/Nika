@@ -10,8 +10,9 @@ import json
 import sys
 
 from explore08 import ARMS, DATA, match, n_params, overrides
+import sitecfg
 
-B = "/scratch/USER/nika_bitnodes/runs/explore16"
+B = f"{sitecfg.RUNS}/explore16"
 VIDS = ("ready", "jockey")
 ARMS.update(b1={}, b2={"refine": {"blocks": 2}}, b4={"refine": {"blocks": 4}})
 
@@ -38,7 +39,7 @@ def main():
             add(f"c0_fp32_e240_s{s}", vid, overrides("c0"), ["--no_tf32", "--epochs", "240", "--seed", str(s)])
     rows.sort(key=lambda r: "_t120_" not in r["name"])
     for r in rows:
-        print(json.dumps(r))
+        print(sitecfg.dumps(r))
 
 
 if __name__ == "__main__":

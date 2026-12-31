@@ -1,6 +1,7 @@
 """§22 scorer: final and curve psnr_frame of every explore22 run vs the §21c seg1 reference.  python cmp22.py (on cluster)"""
 import json, os, re
-B = "/scratch/USER/nika_bitnodes/runs"
+import sitecfg
+B = sitecfg.RUNS
 VIDS, ARMS = ("ready", "jockey", "bosphorus"), ("big", "rand", "shell", "blk4")
 
 

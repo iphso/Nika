@@ -13,6 +13,11 @@ results and negative results for §1-§25, in order. This branch has its own his
 This is not standalone:
 
 * `src/common.py` imports from two sibling checkouts, `Nika-cores` and `nika-well`, which are not included here.
-* Site-specific values were replaced by placeholders. Set these for your machine in `src/`, `cluster/`, `runs/`,
-  `dk.sh` and `sync.sh`: `/scratch/USER`, `/work/GROUP`, `/home/USER`, `CLUSTER_LOGIN`, `PARTITION`, and the
-  `nodeNN` names in `--exclude`.
+* Everything machine-specific (cluster host, Slurm partition, storage and checkout paths) is in `site.env`, which is
+  gitignored. Run `cp site.env.example site.env` and fill it in; the shell scripts and `src/sitecfg.py` read it.
+
+Then `./sync.sh` copies the code and `site.env` to the cluster, `cluster/submit.sh` submits jobs from there (it adds the
+partition, node excludes and log path to `sbatch`), and `./dk.sh <script.py>` runs a script locally in Docker.
+
+Specs in `runs/` name storage as `${NIKA_SCRATCH}`, `${NIKA_WORK}` and `${NIKA_BENCH}`; the jobs fill those in. In the log,
+paths and names such as `/scratch/USER` or `node09` are stand-ins.

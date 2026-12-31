@@ -1,6 +1,6 @@
 """§3 spec generator: isolated replacement of the 7x7 depthwise convs (every segment decoder + the shared refiner).
 
-  python explore03.py > ../runs/specs03.jsonl ;  sbatch --array=0-<n-1> cluster/array.sbatch specs03.jsonl
+  python explore03.py > ../runs/specs03.jsonl ;  cluster/submit.sh --array=0-<n-1> cluster/array.sbatch specs03.jsonl
 Epoch-matched (EPOCHS for every arm), logmse loss, seed 1, Ready + Jockey, R0 otherwise (refiner compile off in
 every arm, so the control is like-for-like).
 """
@@ -8,10 +8,11 @@ import json
 import sys
 
 from common import R0_OVERRIDES
+import sitecfg
 
 EPOCHS = int(sys.argv[1]) if len(sys.argv) > 1 else 120
-B = "/scratch/USER/nika_bitnodes/runs/explore03"
-DATA = "/scratch/USER/nerv_bench/data/uvg"
+B = f"{sitecfg.RUNS}/explore03"
+DATA = sitecfg.UVG
 
 
 def both(spec):
@@ -35,4 +36,4 @@ for vid in ("ready", "jockey"):
         args = ["--bit", json.dumps(bit), "--nocompile_ref", "--file", f"{DATA}/{vid}", "--config", "xs2",
                 "--overrides", json.dumps(R0_OVERRIDES), "--lr", "0.01", "--frames", "16", "--epochs", str(EPOCHS),
                 "--loss", "logmse", "--seed", "1", "--out", f"{B}/{vid}/{arm}"]
-        print(json.dumps({"name": f"{vid}/{arm}", "args": args}))
+        print(sitecfg.dumps({"name": f"{vid}/{arm}", "args": args}))

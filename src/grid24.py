@@ -12,12 +12,13 @@ import io
 import json
 import os
 import sys
+import sitecfg
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 MATCH = os.path.join(HERE, "..", "runs", "match24.json")
-B = "/scratch/USER/nika_bitnodes/runs/grid24"
-SCR = "/scratch/USER/nerv_bench/data"
-WORK = "/work/GROUP/nika_bitnodes/data/uvg"
+B = f"{sitecfg.RUNS}/grid24"
+SCR = sitecfg.BENCH
+WORK = sitecfg.UVG_RESTAGED
 VIDS = {v: f"{WORK if v in ('beauty', 'honey', 'shake') else SCR + '/uvg'}/{v}"
         for v in ("ready", "jockey", "yacht", "bosphorus", "beauty", "honey", "shake")}
 SHAPE = {"bunny": (720, 1280, 132), "uvg": (1080, 1920, 600)}
@@ -71,10 +72,10 @@ def specs(bf):
     M = json.load(open(MATCH))
     for size in ("0.75", "1.5", "3"):
         for s in (1, 2, 3):
-            print(json.dumps(row("bunny", size, "bunny", f"{SCR}/bunny", s, M[f"bunny|{size}"], bf)))
+            print(sitecfg.dumps(row("bunny", size, "bunny", f"{SCR}/bunny", s, M[f"bunny|{size}"], bf)))
     for size in ("3", "12"):                            # uvg 6 = the §21c runs
         for v, p in VIDS.items():
-            print(json.dumps(row("uvg", size, v, p, 1, M[f"uvg|{size}"], 16)))
+            print(sitecfg.dumps(row("uvg", size, v, p, 1, M[f"uvg|{size}"], 16)))
 
 
 def check():

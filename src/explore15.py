@@ -10,11 +10,12 @@ recipe without the kernels), 30-minute time budget, all 7 UVG videos, seed 1. Cu
 import json
 
 from explore08 import DATA, overrides
+import sitecfg
 
-B = "/scratch/USER/nika_bitnodes/runs/explore15"
+B = f"{sitecfg.RUNS}/explore15"
 VIDEOS = ("ready", "jockey", "beauty", "bosphorus", "honey", "shake", "yacht")
 # the scratch purge emptied these three paper frame dirs; restaged (sha256 == camera-ready manifest) on the volume
-VOL = "/work/GROUP/nika_bitnodes/data/uvg"
+VOL = sitecfg.UVG_RESTAGED
 RESTAGED = ("beauty", "honey", "shake")
 
 
@@ -28,7 +29,7 @@ def main():
                     "--loss", "logmse", "--seed", "1", "--out", f"{B}/{vid}/{arm}_t30_s1"]
             rows.append({"name": f"{vid}/{arm}_t30_s1", "tb": 30, "args": args})
     for r in rows:
-        print(json.dumps(r))
+        print(sitecfg.dumps(r))
 
 
 if __name__ == "__main__":

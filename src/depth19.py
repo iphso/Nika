@@ -9,8 +9,9 @@ import json
 import depth17
 from depth17 import DATA, OTHERS, RESTAGED, VOL
 from explore08 import match, n_params, overrides
+import sitecfg
 
-B = "/scratch/USER/nika_bitnodes/runs/explore19"
+B = f"{sitecfg.RUNS}/explore19"
 
 
 def main():
@@ -22,7 +23,7 @@ def main():
             args = ["--bit", "{}", "--fused_bf16", "--file", f"{VOL if v in RESTAGED else DATA}/{v}", "--config", "xs2",
                     "--overrides", json.dumps(o), "--lr", "0.01", "--frames", "16", "--time_budget", "30", "--eval_frac", "0.05",
                     "--loss", "logmse", "--seed", "1", "--out", f"{B}/{name}"]
-            print(json.dumps({"name": name, "args": args}))
+            print(sitecfg.dumps({"name": name, "args": args}))
 
 
 if __name__ == "__main__":

@@ -1,12 +1,10 @@
 #!/bin/bash
+# site: devel
 #SBATCH --job-name=bn_reg25
-#SBATCH --partition=PARTITION
 #SBATCH --gres=gpu:rtx_pro_6000:1
 #SBATCH --cpus-per-task=8
 #SBATCH --mem=96G
 #SBATCH --time=00:20:00
-#SBATCH --output=/scratch/USER/nika_bitnodes/logs/%x_%j.log
-B=/scratch/USER/nika_bitnodes; PY=/work/GROUP/nika_bitnodes/env/bin/python
-export PYTHONUNBUFFERED=1 TORCHINDUCTOR_CACHE_DIR=$B/inductor_cache PATH=/work/GROUP/nika_bitnodes/env/bin:$PATH
-cd $HOME/Projects/nika_bitnodes/src
+. "${NIKA_ROOT:?submit with cluster/submit.sh}/cluster/env.sh"
+export PATH=$(dirname $PY):$PATH
 $PY region25.py; echo REGION25 DONE

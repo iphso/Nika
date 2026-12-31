@@ -6,7 +6,7 @@ forward and forward+backward, on the exact inputs it saw in the real step (captu
   heads (real_tucker, grid_features, complex_tucker), groupnorm, forward/backward operators, upres
   (incl. the shared refiner), and the optimizer step. Sum of parts vs the measured full step = coverage.
 
-  python prof12.py [arm ...] [--fused]     (default c0 h96 r2 big; cluster: sbatch cluster/job.sbatch prof12.py)
+  python prof12.py [arm ...] [--fused]     (default c0 h96 r2 big; cluster: cluster/submit.sh cluster/job.sbatch prof12.py)
 """
 import json
 import math

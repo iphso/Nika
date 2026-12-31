@@ -13,8 +13,9 @@ import sys
 import common  # noqa: F401
 import scaling
 import grid24 as g
+import sitecfg
 
-ROOT = "/scratch/USER/nika_bitnodes"
+ROOT = sitecfg.SCRATCH
 CROPS = f"{ROOT}/data25"
 RUNS = f"{ROOT}/runs/scale25"
 CROP_VIDS = ("jockey", "bosphorus", "shake")
@@ -231,13 +232,13 @@ if __name__ == "__main__":
         table()
     elif c == "specs3":
         for r in specs3(int(sys.argv[2]), int(sys.argv[3]) if len(sys.argv) > 3 else 30, sys.argv[4:] or None):
-            print(json.dumps(r))
+            print(sitecfg.dumps(r))
     elif c == "specs2":
         for r in specs2():
-            print(json.dumps(r))
+            print(sitecfg.dumps(r))
     elif c == "specs":
         for r in specs(json.loads(sys.argv[2]) if len(sys.argv) > 2 else None):
-            print(json.dumps(r))
+            print(sitecfg.dumps(r))
     elif c == "run":
         av = sys.argv[2:]
         if "--latent_c" in av:

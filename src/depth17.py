@@ -10,10 +10,11 @@ import sys
 
 import explore16  # noqa: F401  (registers b1 / b2 / b4)
 from explore08 import ARMS, DATA, match, n_params, overrides
+import sitecfg
 
 # as in explore15.py (not imported: nika-well has a module of the same name that shadows it)
-VOL, RESTAGED = "/work/GROUP/nika_bitnodes/data/uvg", ("beauty", "honey", "shake")
-B = "/scratch/USER/nika_bitnodes/runs/explore17"
+VOL, RESTAGED = sitecfg.UVG_RESTAGED, ("beauty", "honey", "shake")
+B = f"{sitecfg.RUNS}/explore17"
 ARMS.update(b8={"refine": {"blocks": 8}})
 OTHERS = ("beauty", "bosphorus", "honey", "shake", "yacht")
 
@@ -32,7 +33,7 @@ def main():
         args = ["--bit", "{}", "--fused", "--time_budget", "120", "--seed", str(s),
                 "--file", f"{VOL if vid in RESTAGED else DATA}/{vid}", "--config", "xs2", "--overrides", json.dumps(ov[arm]),
                 "--lr", "0.01", "--frames", "16", "--loss", "logmse", "--out", f"{B}/{name}"]
-        print(json.dumps({"name": name, "args": args}))
+        print(sitecfg.dumps({"name": name, "args": args}))
 
 
 if __name__ == "__main__":

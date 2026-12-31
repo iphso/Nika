@@ -10,8 +10,9 @@ import json
 import depth17  # noqa: F401  (registers b8)
 from depth17 import DATA, OTHERS, RESTAGED, VOL
 from explore08 import match, n_params, overrides
+import sitecfg
 
-B = "/scratch/USER/nika_bitnodes/runs/explore18"
+B = f"{sitecfg.RUNS}/explore18"
 
 
 def main():
@@ -25,7 +26,7 @@ def main():
         args = ["--bit", "{}", "--fused", "--time_budget", str(tb), "--seed", str(s),
                 "--file", f"{VOL if vid in RESTAGED else DATA}/{vid}", "--config", "xs2", "--overrides", json.dumps(ov[arm]),
                 "--lr", "0.01", "--frames", "16", "--loss", "logmse", "--out", f"{B}/{name}"]
-        print(json.dumps({"name": name, "args": args}))
+        print(sitecfg.dumps({"name": name, "args": args}))
 
 
 if __name__ == "__main__":

@@ -9,16 +9,13 @@ import os
 import sys
 import time
 
+from sitecfg import ON_CLUSTER, SITE, UVG as CLUSTER_UVG
+
 HERE = os.path.dirname(os.path.abspath(__file__))
-ON_CLUSTER = os.path.isdir("/scratch/USER")
-if ON_CLUSTER:
-    NIKA_CORES = os.path.expanduser("~/Projects/Nika-cores/src")
-    NIKA_WELL = os.path.expanduser("~/Projects/nika_well/src")
-    UVG = "/scratch/USER/nerv_bench/data/uvg"
-else:
-    NIKA_CORES = "/home/USER/Projects/Nika-cores/src"
-    NIKA_WELL = "/home/USER/Projects/nika-well/src"
-    UVG = "/home/USER/Projects/Nika/static/benchmarks/uvg"
+_AT = "CLUSTER" if ON_CLUSTER else "LOCAL"
+NIKA_CORES = SITE[_AT + "_NIKA_CORES"] + "/src"
+NIKA_WELL = SITE[_AT + "_NIKA_WELL"] + "/src"
+UVG = CLUSTER_UVG if ON_CLUSTER else SITE["LOCAL_UVG"]
 for p in (NIKA_WELL, NIKA_CORES, HERE):
     if p not in sys.path:
         sys.path.insert(0, p)

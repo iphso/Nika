@@ -6,8 +6,9 @@ budgets, seeds and videos, so the PSNR-at-equal-training-time comparison with §
 import json
 
 from explore08 import DATA, overrides
+import sitecfg
 
-B = "/scratch/USER/nika_bitnodes/runs/explore13"
+B = f"{sitecfg.RUNS}/explore13"
 
 
 def main():
@@ -21,7 +22,7 @@ def main():
             rows.append({"name": f"{vid}/c0f_t{tb}_s{seed}", "tb": tb, "args": args})
     rows.sort(key=lambda r: -r["tb"])
     for r in rows:
-        print(json.dumps(r))
+        print(sitecfg.dumps(r))
 
 
 if __name__ == "__main__":
